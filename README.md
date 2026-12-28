@@ -169,7 +169,10 @@ The loading spinner is `assets/pastel-os-spinner-ring.svg` animated natively.
 
 The smoke test also checks the agent safeguard: it starts a decoy process with a 1 MB limit and expects it paused.
 
-## Licences
+## Licence
 
-Pastel Shell (`extensions/pastel-drop@pastel-os`) is a port of [Caelestia Shell](https://github.com/caelestia-dots/shell)
-and is under the GPL-3.0, like the original. Its `NOTICE.md` lists every source, including the bundled font and icons.
+Copyright © 2026 Connor Haggerty. Pastel OS is free software under the [GNU General Public License v3.0](LICENSE).
+
+Pastel Shell (`extensions/pastel-drop@pastel-os`) is a port of [Caelestia Shell](https://github.com/caelestia-dots/shell),
+also GPL-3.0. Its [`NOTICE.md`](extensions/pastel-drop@pastel-os/NOTICE.md) lists every source. The bundled font
+(SIL Open Font License 1.1) and icons (Apache License 2.0) keep their own licences.
