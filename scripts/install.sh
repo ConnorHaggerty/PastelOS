@@ -60,6 +60,8 @@ gtk-update-icon-cache -q "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" 2>
 # Sqsy typefaces (DM Sans / Fraunces / IBM Plex Mono). Not fatal when offline: Pastel Settings → Fonts can retry.
 bash "$ROOT/scripts/install-fonts.sh" || echo "  (fonts: download failed — install later from Pastel Settings → Fonts)"
 
+if [ -n "${PASTEL_UPDATE:-}" ]; then exit 0; fi    # update.sh: leave what is turned on or off alone, and say the rest itself
+
 # The running shell only sees new extensions after a re-login on Wayland, so add them to the
 # enabled list directly; they start at next login.
 python3 - "${UUIDS[@]}" <<'PY'
@@ -77,5 +79,5 @@ echo "  app         -> $BIN/pastel-settings  (+ menu entry 'Pastel Settings')"
 echo "  fonts       -> DM Sans, Fraunces, IBM Plex Mono. Make them the system fonts in Pastel Settings → Fonts"
 echo "                 (or: gsettings set org.gnome.desktop.interface font-name 'DM Sans 11')"
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "  note        -> $BIN is not on your PATH yet; logging out and back in usually fixes that" ;; esac
-echo "Keep this folder: the extensions and the app run from it. Update with: git pull && scripts/install.sh"
+echo "Keep this folder: the extensions and the app run from it. Update with: scripts/update.sh"
 echo "On Wayland, log out and back in once so GNOME Shell loads the new extensions."

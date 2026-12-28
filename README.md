@@ -32,7 +32,7 @@ top bar; to go back at any time, turn off *Pastel Settings → Pastel Shell → 
 
 | To | Run |
 |---|---|
-| Update | `git pull && scripts/install.sh`, then log out and back in |
+| Update | `scripts/update.sh`, then log out and back in. `--check` only shows what is new. Your settings are kept |
 | Remove | `scripts/install.sh --uninstall`, then log out and back in |
 | Install only the fonts | `scripts/install-fonts.sh` (DM Sans, Fraunces, IBM Plex Mono → `~/.local/share/fonts/sqsy`) |
 
