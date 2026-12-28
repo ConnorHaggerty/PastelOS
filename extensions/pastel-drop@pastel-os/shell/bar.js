@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BAR_W, BAR_INNER} from '../lib/drawers.js';
 import {FOCUS_SHAPES} from '../lib/shapes.js';
 import {SPATIAL} from '../lib/easing.js';
+import {VERTICAL} from '../lib/compat.js';
 import {icon, text, col, Shape, scrollStep} from './kit.js';
 import {Tween} from './tween.js';
 
@@ -78,9 +79,9 @@ class Workspaces {
 
     _makeCell(i) {
         const actor = new St.Button({reactive: true, track_hover: true, x: 4, y: 4 + i * (CELL + 4), width: CELL, accessible_name: `Workspace ${i + 1}`});
-        const box = new St.BoxLayout({vertical: true, x_align: CENTER, y_align: START});
+        const box = new St.BoxLayout({...VERTICAL, x_align: CENTER, y_align: START});
         const shape = new Shape(this._ctx, {size: CELL, shape: 'circle', role: 'outlineVariant', scale: 1 / 4});
-        const wins = new St.BoxLayout({vertical: true, x_align: CENTER});
+        const wins = new St.BoxLayout({...VERTICAL, x_align: CENTER});
         box.add_child(shape.actor);
         box.add_child(wins);
         actor.set_child(box);
@@ -415,7 +416,7 @@ class StatusIcons {
 export class Bar {
     constructor(ctx) {
         this._ctx = ctx;
-        this.actor = new St.BoxLayout({name: 'pastelBar', vertical: true, reactive: true, width: BAR_W, style: `padding: ${V_PAD}px 0; spacing: ${SPACING}px;`});
+        this.actor = new St.BoxLayout({name: 'pastelBar', ...VERTICAL, reactive: true, width: BAR_W, style: `padding: ${V_PAD}px 0; spacing: ${SPACING}px;`});
         const logo = new St.Button({style_class: 'pd-bar-hot', width: 36, height: 36, x_align: CENTER, reactive: true, track_hover: true, can_focus: true, accessible_name: 'Launcher'});
         const os = GLib.get_os_info('LOGO') ?? 'start-here';
         logo.set_child(new St.Icon({style_class: 'pdc-tertiary', icon_size: 24, x_align: CENTER, y_align: CENTER,

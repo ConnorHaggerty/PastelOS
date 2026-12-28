@@ -3,16 +3,14 @@
 // as pdc-<role> (foreground) and pdb-<role> (background) classes from lib/shellStyles.js.
 import Cairo from 'gi://cairo';
 import Clutter from 'gi://Clutter';
-import Cogl from 'gi://Cogl';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
-import Shell from 'gi://Shell';
 import St from 'gi://St';
 import {shapeRadii} from '../lib/shapes.js';
 import {hexToRgba} from '../lib/geometry.js';
 import {SPATIAL} from '../lib/easing.js';
+import {VERTICAL, fragmentEffect} from '../lib/compat.js';
 import {Tween} from './tween.js';
 
 const {CENTER, START, FILL} = Clutter.ActorAlign;
@@ -73,12 +71,12 @@ export function text(str, font = 'body-m', role = 'onSurface', props = {}) {
 }
 
 export const row = (spacing = 12, props = {}) => new St.BoxLayout({style: `spacing: ${spacing}px;`, ...props});
-export const col = (spacing = 12, props = {}) => new St.BoxLayout({vertical: true, style: `spacing: ${spacing}px;`, ...props});
+export const col = (spacing = 12, props = {}) => new St.BoxLayout({...VERTICAL, style: `spacing: ${spacing}px;`, ...props});
 export const fill = () => new St.Widget({x_expand: true, y_expand: true});
 
 /** A flat container card. */
 export function card(role, radius, padding, props = {}) {
-    return new St.BoxLayout({vertical: true, style_class: `pdb-${role}`, style: `border-radius: ${radius}px; padding: ${padding}px;`, ...props});
+    return new St.BoxLayout({...VERTICAL, style_class: `pdb-${role}`, style: `border-radius: ${radius}px; padding: ${padding}px;`, ...props});
 }
 
 /** IconButton: round, tonal / filled / text, with the pressed shape morph. */
@@ -411,28 +409,17 @@ export class Progress {
 }
 
 /** Cuts an actor to a wavy cookie, or to the slanted pill Caelestia frames the profile picture with. */
-const ShapeMask = GObject.registerClass(class PastelShapeMask extends Shell.GLSLEffect {
-    vfunc_build_pipeline() {
-        this.add_glsl_snippet(Cogl.SnippetHook?.FRAGMENT ?? Shell.SnippetHook.FRAGMENT, 'uniform vec4 pdMask;', `
-            vec2 p = cogl_tex_coord_in[0].xy * 2.0 - 1.0;
-            float d;
-            if (pdMask.x < 0.5) {
-                vec2 q = vec2(p.x - p.y, p.x + p.y) * 0.70710678;
-                d = length(vec2(max(abs(q.x) - 0.32, 0.0), q.y)) - 0.68;
-            } else {
-                float a = atan(p.y, p.x) + pdMask.z;
-                d = length(p) - (1.0 - pdMask.y * 0.5 + pdMask.y * 0.5 * cos(pdMask.x * a));
-            }
-            cogl_color_out *= 1.0 - smoothstep(-pdMask.w, 0.0, d);`, false);
+const ShapeMask = fragmentEffect('PastelShapeMask', 'pdMask', `
+    vec2 p = cogl_tex_coord_in[0].xy * 2.0 - 1.0;
+    float d;
+    if (pdMask.x < 0.5) {
+        vec2 q = vec2(p.x - p.y, p.x + p.y) * 0.70710678;
+        d = length(vec2(max(abs(q.x) - 0.32, 0.0), q.y)) - 0.68;
+    } else {
+        float a = atan(p.y, p.x) + pdMask.z;
+        d = length(p) - (1.0 - pdMask.y * 0.5 + pdMask.y * 0.5 * cos(pdMask.x * a));
     }
-
-    /** n lobes of the given depth (n = 0: pill), turned by `rot` radians. */
-    setShape(n, depth, rot, size) {
-        this._loc ??= this.get_uniform_location('pdMask');
-        this.set_uniform_float(this._loc, 4, [n, depth, rot, 3 / size]);
-        this.queue_repaint();
-    }
-});
+    cogl_color_out *= 1.0 - smoothstep(-pdMask.w, 0.0, d);`);
 
 const COOKIES = {cookie9: [9, 0.12], cookie12: [12, 0.09], pill: [0, 0]};
 
@@ -463,7 +450,8 @@ export class Cover {
     }
 
     _turn() {
-        this._mask.setShape(...this._shape, this._rot, this._size);
+        // [lobes, their depth, rotation, softness of the edge]; no lobes makes the pill
+        this._mask.setVec4([...this._shape, this._rot, 3 / this._size]);
     }
 
     /** The edge turns slowly while music plays, as upstream: once every 23.5 s. */

@@ -81,7 +81,8 @@ export default class Harness extends Extension {
         say(`theme ext loaded: ${!!sqsy}`);
         const {ctx} = ext, sh = ext.shell, drop = ext.drop;
         const mon = Main.layoutManager.primaryMonitor;
-        const seat = Clutter.get_default_backend().get_default_seat();
+        const backend = global.stage.context?.get_backend() ?? Clutter.get_default_backend();
+        const seat = backend.get_default_seat();
         const mouse = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
         const keys = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         const now = () => GLib.get_monotonic_time();
@@ -116,9 +117,11 @@ export default class Harness extends Extension {
         };
         const settle = () => sleep(750);
 
+        // the pointer starts in the hot corner: leaving it can open the overview, and its barrier eats the first move
+        await away();
+        await away();
         Main.overview.hide();
         await waitFor(() => !Main.overview.visible && !Main.overview.animationInProgress, 'overview hidden');
-        await away();
 
         // ── the frame ──
         const wa = Main.layoutManager.getWorkAreaForMonitor(mon.index);
@@ -223,6 +226,22 @@ export default class Harness extends Extension {
         sh.panels.launcher.entry.text = '>calc 12 * (3 + 4)';
         await settle();
         check('calculator', sh.panels.launcher.titles[0] === '84', sh.panels.launcher.titles[0]);
+        if (Main.brightnessManager) {    // from 49; a headless screen has no backlight, so lend it a scale
+            const {BrightnessScale} = await import('resource:///org/gnome/shell/misc/brightnessManager.js');
+            const bm = Main.brightnessManager, scale = new BrightnessScale('harness', 0.5, 20);
+            let heard = 0;
+            const id = ctx.status.connect('brightness', () => heard++);
+            check('brightness: none without a backlight', ctx.status.brightness === null);
+            Object.defineProperty(bm, 'globalScale', {configurable: true, get: () => scale});
+            bm.emit('changed');
+            check('brightness: read from the shell', ctx.status.brightness === 0.5, ctx.status.brightness);
+            ctx.status.setBrightness(0.8);
+            check('brightness: set through the shell', Math.abs(scale.value - 0.8) < 0.01 && heard >= 2, `${scale.value}, ${heard} signals`);
+            delete bm.globalScale;
+            bm.emit('changed');
+            check('brightness: gone with the backlight', ctx.status.brightness === null);
+            ctx.status.disconnect(id);
+        }
         await click(mon.width - 300, 300);
         await settle();
         check('clicking elsewhere closes the launcher', !sh.isOpen('launcher') && !sh._grab);
@@ -269,7 +288,9 @@ export default class Harness extends Extension {
         await settle();
         await shot(out, 'osd');
         await away();
-        Main.osdWindowManager.show(-1, new Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}), null, 0.5, 1);
+        const osdIcon = new Gio.ThemedIcon({name: 'audio-volume-high-symbolic'}), osd = Main.osdWindowManager;
+        if (osd.showAll) osd.showAll(osdIcon, null, 0.5, 1);    // from 49
+        else osd.show(-1, osdIcon, null, 0.5, 1);
         await sleep(500);
         check('volume keys use the same OSD', sh.isOpen('osd') && !Main.osdWindowManager._osdWindows.some(o => o.visible));
         await sleep(2600);
@@ -294,9 +315,10 @@ export default class Harness extends Extension {
         await sleep(5500);
         notify('Lunch?', 'Sam: the usual place at half twelve');
         await sleep(600);
-        Main.panel.statusArea.dateMenu.menu.open(0);
+        Main.panel.statusArea.dateMenu.menu.open({animate: false});
         await settle();
         check('Super+V opens the sidebar', sh.isOpen('sidebar') && !Main.panel.statusArea.dateMenu.menu.isOpen);
+        check('and the stock calendar is out of sight', !Main.panel.statusArea.dateMenu.menu.actor.visible);
         await sleep(1200);
         check('sidebar counts notifications', sh.panels.sidebar.count >= 1, sh.panels.sidebar.count);
         check('and the clock shows a dot', sh.bar.clock._dot.visible);
@@ -347,7 +369,7 @@ export default class Harness extends Extension {
         const [qx] = qs.actor.get_transformed_position();
         check('status icons open Quick Settings beside the bar', qs.isOpen && qx - mon.x < 200, Math.round(qx));
         await shot(out, 'quick-settings');
-        qs.close(0);
+        qs.close({animate: false});
 
         // ── fullscreen, timer, tint, second window of life ──
         win.make_fullscreen();

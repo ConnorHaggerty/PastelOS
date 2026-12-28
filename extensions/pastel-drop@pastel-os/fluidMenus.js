@@ -3,6 +3,7 @@
 import Clutter from 'gi://Clutter';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {springTo, stopSpring, animationsEnabled} from './lib/motion.js';
+import {mute} from './lib/compat.js';
 
 const PA = BoxPointer.PopupAnimation;
 const OPEN = {stiffness: 240, damping: 22};
@@ -18,7 +19,7 @@ export function makeFluid(menu, {pivotX = 1, pivotY = 0} = {}) {
             return proto.open.call(this, animate, onComplete);
         this.remove_all_transitions();
         stopSpring(this);
-        this._muteKeys = false;
+        mute(this, '_muteKeys', false);
         this.set_pivot_point(pivotX, pivotY);
         this.opacity = 0;
         this.scale_x = 0.82;
@@ -28,7 +29,7 @@ export function makeFluid(menu, {pivotX = 1, pivotY = 0} = {}) {
         // opacity on a fast ease; geometry on the spring (it may overshoot a hair)
         this.ease({opacity: 255, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_CUBIC});
         springTo(this, {scale_x: 1, scale_y: 1, translation_y: 0}, {config: OPEN, onDone: () => {
-            this._muteInput = false;
+            mute(this, '_muteInput', false);
             onComplete?.();
         }});
         return undefined;
@@ -38,8 +39,8 @@ export function makeFluid(menu, {pivotX = 1, pivotY = 0} = {}) {
         if (!this.visible) return undefined;
         if (!(animate & PA.FULL) || !animationsEnabled())
             return proto.close.call(this, animate, onComplete);
-        this._muteInput = true;
-        this._muteKeys = true;
+        mute(this, '_muteInput', true);
+        mute(this, '_muteKeys', true);
         this.remove_all_transitions();
         this.ease({opacity: 0, duration: 130, delay: 30, mode: Clutter.AnimationMode.EASE_IN_QUAD});
         springTo(this, {scale_x: 0.9, scale_y: 0.78, translation_y: -6}, {config: CLOSE, onDone: () => {

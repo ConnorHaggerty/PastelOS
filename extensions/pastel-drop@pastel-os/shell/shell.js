@@ -9,6 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BAR_W, BORDER, ROUNDING, PANEL_RADIUS, DRAWERS, layout, blobRects, interact, contains, newState} from '../lib/drawers.js';
 import {hexToRgba} from '../lib/geometry.js';
 import {SPATIAL} from '../lib/easing.js';
+import {INSTANT, chrome, hasKeyboard, silenceStockSuper} from '../lib/compat.js';
 import {Tween} from './tween.js';
 import {Surface, dropPipeline} from './surface.js';
 import {Bar} from './bar.js';
@@ -36,7 +37,7 @@ export class CaelestiaShell {
         const lm = Main.layoutManager, ui = lm.uiGroup;
         ui.add_style_class_name('pastel-shell');
         this.root = new St.Widget({name: 'pastelShell', clip_to_allocation: true, reactive: false});
-        lm.addChrome(this.root, {affectsInputRegion: false, trackFullscreen: true});
+        lm.addChrome(this.root, chrome({affectsInputRegion: false, trackFullscreen: true}));
         ui.set_child_above_sibling(Main.messageTray, this.root);    // banners lie on the surface
 
         this._scrim = new St.Widget({style_class: 'pd-scrim-session', opacity: 0});
@@ -79,8 +80,8 @@ export class CaelestiaShell {
         this.bar = new Bar(ctx);
         this.root.add_child(this.bar.actor);
 
-        for (const a of [this.bar.actor, ...this._edges]) lm.trackChrome(a, {affectsStruts: true, affectsInputRegion: true, trackFullscreen: false});
-        for (const h of Object.values(this._holders)) lm.trackChrome(h, {affectsStruts: false, affectsInputRegion: true, trackFullscreen: false});
+        for (const a of [this.bar.actor, ...this._edges]) lm.trackChrome(a, chrome({affectsStruts: true, affectsInputRegion: true, trackFullscreen: false}));
+        for (const h of Object.values(this._holders)) lm.trackChrome(h, chrome({affectsStruts: false, affectsInputRegion: true, trackFullscreen: false}));
         // each needs its own: the root only sees events while it is reactive, and a drag that opens a panel
         // still sends its release to the edge it began on
         for (const a of [this.root, this.bar.actor, ...this._edges, ...Object.values(this._holders)]) a.connect('captured-event', (_a, ev) => this._event(ev));
@@ -116,7 +117,9 @@ export class CaelestiaShell {
         if (date) {
             this._ids.push([date.menu, date.menu.connect('open-state-changed', (_m, open) => {
                 if (!open) return;
-                date.menu.close(0);
+                date.menu.close(INSTANT);
+                // from 51 the menu only draws itself after this signal, so close it again once it has
+                Promise.resolve().then(() => date.menu.isOpen || date.menu.close(INSTANT));
                 this.set('sidebar', true);
             })]);
         }
@@ -176,18 +179,12 @@ export class CaelestiaShell {
         if (!c || want === !!this._superTaken) return;
         this._superTaken = want;
         if (want) {
-            global.display.disconnectObject(c);
+            this._restoreSuper = silenceStockSuper(c);
         } else {
             this._restoreSuper();
         }
         Main.wm.allowKeybinding('overlay-key', want ? Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.ActionMode.POPUP
             : Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW);
-    }
-
-    _restoreSuper() {
-        global.display.connectObject('overlay-key', () => {
-            if (!Main.overview.animationInProgress) Main.overview.toggle();
-        }, this._stockOverlay);
     }
 
     // ── geometry ──
@@ -228,11 +225,11 @@ export class CaelestiaShell {
         for (const m of lm.monitors) {
             if (m === lm.primaryMonitor) continue;
             const s = new Surface({bar: BORDER, x: m.x, y: m.y, width: m.width, height: m.height});
-            lm.addChrome(s, {affectsInputRegion: false, trackFullscreen: true});
+            lm.addChrome(s, chrome({affectsInputRegion: false, trackFullscreen: true}));
             this._extra.push(s);
             for (const [x, y, w, h] of [[0, 0, m.width, BORDER], [0, m.height - BORDER, m.width, BORDER], [0, 0, BORDER, m.height], [m.width - BORDER, 0, BORDER, m.height]]) {
                 const e = new St.Widget({x: m.x + x, y: m.y + y, width: w, height: h});
-                lm.addChrome(e, {affectsStruts: true, affectsInputRegion: false});
+                lm.addChrome(e, chrome({affectsStruts: true, affectsInputRegion: false}));
                 this._extra.push(e);
             }
         }
@@ -466,7 +463,7 @@ export class CaelestiaShell {
         if (need && !this._grab) {
             this.root.reactive = true;
             const grab = Main.pushModal(this.root, {actionMode: Shell.ActionMode.POPUP});
-            if ((grab.get_seat_state() & Clutter.GrabState.KEYBOARD) === 0) {
+            if (!hasKeyboard(grab)) {
                 Main.popModal(grab);
                 this.root.reactive = false;
                 return;
@@ -614,7 +611,7 @@ export class CaelestiaShell {
         Main.messageTray.bannerAlignment = this._bannerAlign;
         if (bin) bin.translation_x = bin.translation_y = 0;
         if (this._qs) {
-            this._qs.menu.close(0);
+            this._qs.menu.close(INSTANT);
             this._qs.menu.sourceActor = this._qs.source;
             this._qs.menu._boxPointer._userArrowSide = this._qs.side;
         }

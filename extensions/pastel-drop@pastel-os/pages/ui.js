@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {pressable} from '../lib/motion.js';
+import {VERTICAL} from '../lib/compat.js';
 
 export function label(text, style_class = 'pd-text', props = {}) {
     const l = new St.Label({text: String(text ?? ''), style_class, y_align: Clutter.ActorAlign.CENTER, ...props});
@@ -8,8 +9,8 @@ export function label(text, style_class = 'pd-text', props = {}) {
     if (style_class.includes('pd-label')) l.clutter_text.ellipsize = 0;
     return l;
 }
-export const vbox = (style_class = '', props = {}) => new St.BoxLayout({vertical: true, style_class, ...props});
-export const hbox = (style_class = '', props = {}) => new St.BoxLayout({vertical: false, style_class, ...props});
+export const vbox = (style_class = '', props = {}) => new St.BoxLayout({...VERTICAL, style_class, ...props});
+export const hbox = (style_class = '', props = {}) => new St.BoxLayout({style_class, ...props});
 export const spacer = () => new St.Widget({x_expand: true});
 
 export function button(text, onClick, {style = 'pd-btn', icon = null, press = true} = {}) {

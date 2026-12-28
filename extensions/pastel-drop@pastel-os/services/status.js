@@ -1,11 +1,12 @@
 // System state behind the bar's status icons, popouts, OSD and quick toggles: audio, network,
 // Bluetooth, battery, power profile, screen brightness and lock keys. Every backend is optional:
 // if one is missing its part simply reports unavailable.
-import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
+import {backend} from '../lib/compat.js';
 import {Emitter} from '../lib/emitter.js';
 
 const decoder = new TextDecoder();
@@ -141,8 +142,25 @@ export class SystemStatus extends Emitter {
         this._bat = new Props(system, 'org.freedesktop.UPower', '/org/freedesktop/UPower/devices/DisplayDevice',
             'org.freedesktop.UPower.Device', () => this.emit('battery'));
         this._prof = new Props(system, 'net.hadess.PowerProfiles', '/net/hadess/PowerProfiles', 'net.hadess.PowerProfiles', () => this.emit('battery'));
+        // from 49 the shell dims the screens itself; before that gnome-settings-daemon did
+        if (Main.brightnessManager) {
+            this._on(Main.brightnessManager, 'changed', () => this._watchScale());
+            this._watchScale();
+            return;
+        }
         this._bright = new Props(session, 'org.gnome.SettingsDaemon.Power', '/org/gnome/SettingsDaemon/Power',
             'org.gnome.SettingsDaemon.Power.Screen', () => this.emit('brightness'));
+    }
+
+    /** The scale for all screens comes and goes with the screens that can be dimmed. */
+    _watchScale() {
+        const scale = Main.brightnessManager.globalScale;
+        if (scale !== this._scale) {
+            if (this._scale) unhook(this._scale, this._scaleId);
+            this._scale = scale;
+            this._scaleId = scale?.connect('notify::value', () => this.emit('brightness'));
+        }
+        this.emit('brightness');
     }
 
     get battery() {
@@ -173,17 +191,21 @@ export class SystemStatus extends Emitter {
 
     /** 0..1, or null when no screen can be dimmed from software. */
     get brightness() {
+        if (!this._bright) return this._scale?.value ?? null;
         const b = this._bright.get('Brightness');
         return Number.isFinite(b) && b >= 0 ? b / 100 : null;
     }
 
     setBrightness(v) {
-        if (this.brightness !== null) this._bright.set('Brightness', new GLib.Variant('i', Math.round(Math.min(1, Math.max(0.01, v)) * 100)));
+        if (this.brightness === null) return;
+        v = Math.min(1, Math.max(0.01, v));
+        if (this._bright) this._bright.set('Brightness', new GLib.Variant('i', Math.round(v * 100)));
+        else this._scale.value = v;
     }
 
     // ── lock keys ──
     _locks() {
-        this._keymap = attempt('keymap', () => Clutter.get_default_backend().get_default_seat().get_keymap());
+        this._keymap = attempt('keymap', () => backend().get_default_seat().get_keymap());
         if (this._keymap) this._on(this._keymap, 'state-changed', () => this.emit('locks'));
     }
 
@@ -383,7 +405,9 @@ export class SystemStatus extends Emitter {
         for (const [d, id] of this._btDevs ?? []) d.disconnect(id);
         if (this._netIdle) GLib.source_remove(this._netIdle);
         if (this.discovering) this.setDiscovering(false);
-        for (const p of [this._bat, this._prof, this._bright]) p.destroy();
+        for (const p of [this._bat, this._prof, this._bright]) p?.destroy();
+        if (this._scale) unhook(this._scale, this._scaleId);
+        this._scale = null;
         this.nm = this.bt = this.mixer = this._sink = this._source = this._wifiDev = null;
     }
 }

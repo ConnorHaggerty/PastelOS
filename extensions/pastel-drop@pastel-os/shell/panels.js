@@ -120,6 +120,7 @@ export class Sidebar {
             list.x_expand = list.y_expand = true;
             this._slot.set_child(list);
             this._list = list;
+            list.setCaptureContainer?.(this.actor);    // from 51 it folds its groups itself; before, maybeCollapse()
         }
         this._id = ctx.notifications.connect('changed', () => this._count());
         this._count();
@@ -155,6 +156,7 @@ export class Sidebar {
             this._slot.set_child(null);
             this._list.x_expand = this._home.x;
             this._list.y_expand = this._home.y;
+            this._list.setCaptureContainer?.(this._ctx.stockDateMenu.menu.actor);
             this._home.parent.insert_child_at_index(this._list, Math.max(0, this._home.index));
         }
         this.actor.destroy();

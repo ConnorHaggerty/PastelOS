@@ -6,12 +6,13 @@ import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
 import {DECLARATIONS, FRAGMENT, UNIFORMS, packUniforms, paintRegions} from '../lib/blob.js';
+import {backend, floatArray} from '../lib/compat.js';
 
 let _pipeline = null;
 
 function pipeline() {
     if (!_pipeline) {
-        const ctx = global.stage.context.get_backend().get_cogl_context();
+        const ctx = backend().get_cogl_context();
         _pipeline = Cogl.Pipeline.new(ctx);
         _pipeline.set_layer_null_texture(0);    // gives the fragment stage its texture coordinates
         // Cogl turns blending off for pipelines it believes are opaque; the shader ignores this colour
@@ -36,7 +37,7 @@ export const Surface = GObject.registerClass(class PastelSurface extends Clutter
         this._color = [0, 0, 0, 1];
         this._regions = null;
         this._pipe = pipeline().copy();
-        this._loc = this._pipe.get_uniform_location('pdU');
+        this._setUniforms = floatArray(this._pipe, 'pdU', UNIFORMS);
     }
 
     /** Monitor changed size: everything is stale. */
@@ -72,7 +73,7 @@ export const Surface = GObject.registerClass(class PastelSurface extends Clutter
         const W = this.width, H = this.height;
         if (W < 1 || H < 1) return;
         const u = packUniforms({W, H, rects: this._rects, color: this._color, bar: this._bar, opacity: this.get_paint_opacity() / 255});
-        this._pipe.set_uniform_float(this._loc, 1, UNIFORMS, u);
+        this._setUniforms(u);
         const node = Clutter.PipelineNode.new(this._pipe);
         this._regions ??= paintRegions(W, H, this._rects, this._bar);
         for (const [x1, y1, x2, y2] of this._regions)

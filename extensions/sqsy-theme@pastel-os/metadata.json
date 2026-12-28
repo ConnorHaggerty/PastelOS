@@ -2,7 +2,7 @@
   "uuid": "sqsy-theme@pastel-os",
   "name": "Sqsy Theme",
   "description": "The sqsy design language for GNOME Shell and GTK: Dark, Light (Paper), River and Ink variants with pastel accents everywhere. Translucent surfaces are made to sit on top of Blur my Shell. Switch variants live from Quick Settings. Part of Pastel OS.",
-  "shell-version": ["47", "48", "49"],
+  "shell-version": ["47", "48", "49", "50", "51"],
   "settings-schema": "org.gnome.shell.extensions.sqsy",
   "url": "https://github.com/ConnorHaggerty/PastelOS",
   "version-name": "1.0"

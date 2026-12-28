@@ -11,7 +11,8 @@ panel that covers what Windows users expect to find. All three share the sqsy de
 
 ## Install
 
-You need GNOME 47, 48 or 49 (Debian 13 has 48, which is what this is developed and tested on). Check with
+You need GNOME 47 to 51. Debian 13 has 48, which is what this is developed on; the full test also passes on the
+others. Check with
 `gnome-shell --version`. Everything installs for your user only; the script never asks for root.
 
 1. Install what it needs:

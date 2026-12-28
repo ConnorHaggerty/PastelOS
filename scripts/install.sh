@@ -26,9 +26,9 @@ fi
 # ── can this machine run it? ──
 VER="$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)"
 case "$VER" in
-    47|48|49) ;;
-    "") echo "GNOME Shell was not found. Pastel OS is an add-on for GNOME 47 to 49." >&2; exit 1 ;;
-    *) echo "Pastel OS supports GNOME 47 to 49; this is GNOME $VER, which would refuse to load it." >&2; exit 1 ;;
+    47|48|49|50|51) ;;
+    "") echo "GNOME Shell was not found. Pastel OS is an add-on for GNOME 47 to 51." >&2; exit 1 ;;
+    *) echo "Pastel OS supports GNOME 47 to 51; this is GNOME $VER, which would refuse to load it." >&2; exit 1 ;;
 esac
 missing=()
 command -v glib-compile-schemas >/dev/null || missing+=(libglib2.0-bin)

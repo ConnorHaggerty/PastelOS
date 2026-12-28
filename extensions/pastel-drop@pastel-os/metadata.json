@@ -2,11 +2,7 @@
   "uuid": "pastel-drop@pastel-os",
   "name": "Pastel Shell",
   "description": "Turns the desktop into Caelestia Shell: a bar on the left, a border around the screen, and panels that flow out of it (dashboard, launcher, session menu, volume, notifications, utilities). Uses Blur my Shell's glass when it is on and stays solid when it is off. A port of caelestia-dots/shell (GPL-3.0) for GNOME. Part of Pastel OS.",
-  "shell-version": [
-    "47",
-    "48",
-    "49"
-  ],
+  "shell-version": ["47", "48", "49", "50", "51"],
   "settings-schema": "org.gnome.shell.extensions.pastel-drop",
   "url": "https://github.com/ConnorHaggerty/PastelOS",
   "version-name": "3.1"

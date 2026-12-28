@@ -1,1 +1,1 @@
-{"uuid": "harness@pastel-os", "name": "Pastel harness", "description": "smoke test driver", "shell-version": ["48"]}
+{"uuid": "harness@pastel-os", "name": "Pastel harness", "description": "smoke test driver", "shell-version": ["47", "48", "49", "50", "51"]}
