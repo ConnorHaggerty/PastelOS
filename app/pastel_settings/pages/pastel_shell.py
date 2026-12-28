@@ -37,7 +37,7 @@ class PastelShellPage(ShellPage):
     icon = 'view-reveal-symbolic'
     color = 'mint'
     blurb = 'Turn Pastel Shell on or off, choose how its panels open and how it looks'
-    keywords = 'on and off, launcher and super key, surface and colours, pastel shell, pastel drop, caelestia, top bar, border, hover, shortcut, quick settings, animations, panel'
+    keywords = 'on and off, launcher and super key, surface and colours, pastel shell, pastel drop, caelestia, top bar, border, hover, window title, app switcher, window wheel, shortcut, quick settings, animations, panel'
 
     def build_settings(self, c, s):
         g = W.group('Pastel Shell', 'Replaces GNOME’s top bar while it is on. Turning it off puts everything back.')
@@ -50,6 +50,8 @@ class PastelShellPage(ShellPage):
         g = W.group('Opening panels')
         g.add(W.switch_row(s, 'super-launcher', 'Super opens the launcher', 'Start typing straight away. Press Super again for the overview'))
         g.add(W.switch_row(s, 'hover-open', 'Open panels on hover', 'Touch the top edge, right edge or bottom right corner. Off: drag from the edge instead'))
+        g.add(W.combo_row(s, 'title-flyout', 'Hovering the window title', [('preview', 'Previews the window'), ('switcher', 'Opens the window wheel')],
+                          'The wheel shows every open window: point or scroll to choose, click to go there'))
         g.add(W.entry_row('Shortcut to open the dashboard', ' '.join(s.get_strv('toggle-drop')), self._set_shortcut))
         c.append(g)
 

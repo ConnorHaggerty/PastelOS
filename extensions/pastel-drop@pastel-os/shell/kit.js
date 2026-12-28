@@ -150,6 +150,55 @@ export function switchRow(str, onToggled) {
     return r;
 }
 
+/**
+ * Dragging with the mouse or a finger. onMove(event) runs from the press on, onEnd() at the release.
+ * `enabled` is asked before a drag starts.
+ */
+export function dragArea(actor, {onMove, onEnd = null, enabled = () => true}) {
+    const {EVENT_STOP, EVENT_PROPAGATE, EventType: T} = Clutter;
+    let grab = null, slot = null;
+    const drop = () => {
+        grab?.dismiss();
+        grab = slot = null;
+    };
+    const end = () => {
+        drop();
+        onEnd?.();
+        return EVENT_STOP;
+    };
+    actor.connect('button-press-event', (_a, ev) => {
+        if (slot !== null || !enabled()) return EVENT_PROPAGATE;
+        grab ??= global.stage.grab(actor);
+        onMove(ev);
+        return EVENT_STOP;
+    });
+    actor.connect('motion-event', (_a, ev) => {
+        if (!grab) return EVENT_PROPAGATE;
+        onMove(ev);
+        return EVENT_STOP;
+    });
+    actor.connect('button-release-event', () => (grab ? end() : EVENT_PROPAGATE));
+    // a touch keeps going to the actor it began on, so it needs no grab
+    actor.connect('touch-event', (_a, ev) => {
+        const t = ev.type(), id = ev.get_event_sequence().get_slot();
+        if (t === T.TOUCH_BEGIN) {
+            if (grab || slot !== null || !enabled()) return EVENT_PROPAGATE;
+            slot = id;
+        } else if (id !== slot) {
+            return EVENT_PROPAGATE;
+        }
+        if (t === T.TOUCH_END || t === T.TOUCH_CANCEL) return end();
+        onMove(ev);
+        return EVENT_STOP;
+    });
+    actor.connect('destroy', drop);
+    return {
+        get active() {
+            return !!grab || slot !== null;
+        },
+    };
+}
+
 /** Vertical FilledSlider (OSD) or horizontal slider (audio popout): value 0..1. */
 export class FillSlider {
     constructor({iconName, vertical = true, length = 150, thickness = 30, role = 'secondary', onMoved}) {
@@ -168,29 +217,13 @@ export class FillSlider {
         this.actor.add_child(this._fill);
         this.actor.add_child(this._knob);
         this._tween = new Tween(this.actor, 0, () => this._place());
-        this._grab = null;
-        this.actor.connect('button-press-event', (_a, ev) => {
-            this._grab = global.stage.grab(this.actor);
-            this._fromEvent(ev);
-            return Clutter.EVENT_STOP;
-        });
-        this.actor.connect('motion-event', (_a, ev) => {
-            if (!this._grab) return Clutter.EVENT_PROPAGATE;
-            this._fromEvent(ev);
-            return Clutter.EVENT_STOP;
-        });
-        this.actor.connect('button-release-event', () => {
-            if (!this._grab) return Clutter.EVENT_PROPAGATE;
-            this._release();
-            return Clutter.EVENT_STOP;
-        });
+        this._drag = dragArea(this.actor, {onMove: ev => this._fromEvent(ev)});
         this.actor.connect('scroll-event', (_a, ev) => {
             const d = scrollStep(ev);
             if (d) this._set(this.value + d * 0.05, true);
             return Clutter.EVENT_STOP;
         });
         this.actor.connect('destroy', () => {
-            this._release();
             if (this._numT) GLib.source_remove(this._numT);
             this._numT = 0;
             this._tween.destroy();
@@ -199,12 +232,7 @@ export class FillSlider {
     }
 
     get dragging() {
-        return !!this._grab;
-    }
-
-    _release() {
-        this._grab?.dismiss();
-        this._grab = null;
+        return this._drag.active;
     }
 
     _fromEvent(ev) {
@@ -230,7 +258,7 @@ export class FillSlider {
 
     /** External change: glide there, showing the number for a moment. */
     setValue(v) {
-        if (this._grab || !Number.isFinite(v) || Math.abs(v - this.value) < 0.004) return;
+        if (this.dragging || !Number.isFinite(v) || Math.abs(v - this.value) < 0.004) return;
         if (!this.actor.mapped) {
             this.value = v;
             this._tween.snap(v);
@@ -269,6 +297,18 @@ export class FillSlider {
             this._fill.set_size(x + this._th, this._th);
         }
     }
+}
+
+/** A live picture of a window without the shadow around it, or null. */
+export function windowPreview(win, maxW, maxH) {
+    const source = win.get_compositor_private();
+    if (!source) return null;
+    const frame = win.get_frame_rect(), buf = win.get_buffer_rect();
+    const k = Math.min(maxW / frame.width, maxH / frame.height, 1);
+    const view = new St.Widget({clip_to_allocation: true, width: Math.round(frame.width * k), height: Math.round(frame.height * k), x_align: CENTER, y_align: CENTER});
+    view.add_child(new Clutter.Clone({source, x: Math.round((buf.x - frame.x) * k), y: Math.round((buf.y - frame.y) * k),
+        width: Math.round(buf.width * k), height: Math.round(buf.height * k)}));
+    return view;
 }
 
 /** +1 / -1 for a wheel step, 0 for the smooth half of a discrete event. */

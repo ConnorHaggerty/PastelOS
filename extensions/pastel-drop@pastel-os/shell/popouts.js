@@ -3,7 +3,8 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
-import {icon, text, row, col, stack, iconButton, pillButton, switchRow, materialIcon} from './kit.js';
+import {icon, text, row, col, stack, iconButton, pillButton, switchRow, materialIcon, windowPreview} from './kit.js';
+import {Switcher} from './switcher.js';
 import {wifiIcon} from '../services/status.js';
 
 const {CENTER, START} = Clutter.ActorAlign;
@@ -19,6 +20,7 @@ export class Popouts {
     constructor(ctx) {
         this._ctx = ctx;
         this.name = null;
+        this.switcher = null;
         this.actor = new St.Bin({x_align: START, y_align: START, style: `padding: ${PAD}px;`});
         const s = ctx.status;
         // rebuild the open popout when its data changes; never while it is hidden
@@ -43,6 +45,7 @@ export class Popouts {
     _empty() {
         const c = this.actor.get_child();
         this.actor.set_child(null);
+        this.switcher = null;
         if (c && c !== this._ctx.shell.bar.tray.overflow) c.destroy();
     }
 
@@ -50,10 +53,12 @@ export class Popouts {
         this._empty();
         const make = {
             network: () => this._network(), bluetooth: () => this._bluetooth(), battery: () => this._battery(),
-            activewindow: () => this._window(), lockstatus: () => this._locks(), tray: () => this._ctx.shell.bar.tray.overflow,
+            activewindow: () => this._window(), switcher: () => this._switcher(), lockstatus: () => this._locks(), tray: () => this._ctx.shell.bar.tray.overflow,
         }[this.name];
         const c = make?.();
+        this.actor.style = `padding: ${this.name === 'switcher' ? 0 : PAD}px;`;    // the wheel is round and fills it
         if (c) this.actor.set_child(c);
+        this.switcher?.start();
         this._ctx.shell.resized('popout');
     }
 
@@ -147,15 +152,18 @@ export class Popouts {
         return c;
     }
 
+    _switcher() {
+        this.switcher = new Switcher(this._ctx, () => this._ctx.shell.closePopout({hold: true}));
+        return this.switcher.actor;
+    }
+
     _window() {
         const win = this._ctx.shell.bar.window.window;
         if (!win) return null;
         const app = Shell.WindowTracker.get_default().get_window_app(win);
         const c = col(12);
-        const actor = win.get_compositor_private();
-        const frame = win.get_frame_rect(), buf = win.get_buffer_rect();
-        const k = Math.min(400 / frame.width, 400 / frame.height, 1);
-        const w = Math.max(280, Math.round(frame.width * k));
+        const view = windowPreview(win, 400, 400);
+        const w = Math.max(280, view?.width ?? 0);
         const head = row(12, {width: w});
         head.add_child(app?.create_icon_texture(36) ?? new St.Icon({gicon: materialIcon('desktop_windows'), icon_size: 36}));
         const names = col(0, {x_expand: true, y_align: CENTER});
@@ -167,13 +175,7 @@ export class Popouts {
             win.delete(global.get_current_time());
         }, {size: 20, pad: 6, label: 'Close window'}));
         c.add_child(head);
-        if (actor) {
-            // live preview, without the shadow margin around the window's buffer
-            const view = new St.Widget({clip_to_allocation: true, width: Math.round(frame.width * k), height: Math.round(frame.height * k), x_align: CENTER});
-            view.add_child(new Clutter.Clone({source: actor, x: Math.round((buf.x - frame.x) * k), y: Math.round((buf.y - frame.y) * k),
-                width: Math.round(buf.width * k), height: Math.round(buf.height * k)}));
-            c.add_child(stack({x_align: CENTER}, view));
-        }
+        if (view) c.add_child(stack({x_align: CENTER}, view));
         return c;
     }
 

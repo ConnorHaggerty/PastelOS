@@ -61,9 +61,12 @@ melt into the edge they come from. It replaces GNOME's top bar while it is enabl
 | Notifications | **Super+V**, or drag left from the upper right edge |
 | Utilities | touch the bottom right corner |
 | Popouts | hover the window title, network, Bluetooth or battery icons |
+| Window wheel | hover the window title, once chosen in Pastel Settings → Pastel Shell → Bar & Panels. Point at an icon or scroll, then click; middle click closes that window |
 | Quick Settings | click the status icons (**Super+S**) |
 
 - **Super** twice goes to the overview. Turn the launcher off Super in the settings if you prefer the overview first.
+- Touchscreens: tap or swipe in from an edge to open its panel, tap elsewhere to close it. Press the window title,
+  slide to a window on the wheel and let go to switch in one movement.
 - Scroll the bar: workspaces over the workspace pill, volume on the upper half, brightness on the lower half.
 - **Ctrl+Tab** / **Ctrl+PgUp/PgDn** cycle dashboard tabs, **Alt+1…8** jump, **Esc** closes.
 - Tabs: Dashboard, Media, Performance and Weather follow Caelestia; Calendar, Timer, Reminders and Agents are ours.

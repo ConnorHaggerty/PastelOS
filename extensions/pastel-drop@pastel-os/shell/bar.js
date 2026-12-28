@@ -12,6 +12,7 @@ import {FOCUS_SHAPES} from '../lib/shapes.js';
 import {SPATIAL} from '../lib/easing.js';
 import {VERTICAL} from '../lib/compat.js';
 import {icon, text, col, Shape, scrollStep} from './kit.js';
+import {switchable} from './switcher.js';
 import {Tween} from './tween.js';
 
 const {CENTER, FILL, START} = Clutter.ActorAlign;
@@ -193,6 +194,7 @@ class ActiveWindow {
             old.ease({opacity: 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             l.ease({opacity: 255, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         }
+        l.width = -1;    // or it would report the width it was given for an earlier title
         const [, nat] = l.get_preferred_width(-1);
         const [, lh] = l.get_preferred_height(-1);
         const len = Math.min(Math.ceil(nat), H - 30);
@@ -424,6 +426,12 @@ export class Bar {
         logo.connect('clicked', () => ctx.shell.toggle('launcher'));
         this.workspaces = new Workspaces(ctx);
         this.window = new ActiveWindow();
+        // with the wheel open, the title takes the click too: hover, scroll, click without leaving the bar
+        this.window.actor.reactive = true;
+        this.window.actor.connect('button-release-event', (_a, ev) => {
+            if (ev.get_button() === Clutter.BUTTON_PRIMARY) ctx.shell.popouts.switcher?.activate();
+            return Clutter.EVENT_PROPAGATE;
+        });
         this.tray = new Tray();
         this.clock = new Clock(ctx);
         this.status = new StatusIcons(ctx);
@@ -454,10 +462,12 @@ export class Bar {
         const more = this._within(this.tray.more, y, 3);
         if (more !== null) return {name: 'tray', center: more};
         const w = this.window;
-        if (w.window && w.extent && this._within(w.actor, y) !== null) {
+        const wheel = this._ctx.settings.get_string('title-flyout') === 'switcher';
+        if ((w.window || wheel) && w.extent && this._within(w.actor, y) !== null) {
             const [, ay] = w.actor.get_transformed_position();
             const top = ay - this._ctx.shell.monitor.y;
-            if (y >= top + w.extent[0] && y <= top + w.extent[1]) return {name: 'activewindow', center: top + (w.extent[0] + w.extent[1]) / 2};
+            if (y >= top + w.extent[0] && y <= top + w.extent[1] && (!wheel || switchable().length))
+                return {name: wheel ? 'switcher' : 'activewindow', center: top + (w.extent[0] + w.extent[1]) / 2};
         }
         return null;
     }
@@ -469,6 +479,8 @@ export class Bar {
         const m = this._ctx.shell.monitor, y = sy - m.y, s = this._ctx.status;
         if (this._within(this.workspaces.actor, y) !== null) {
             this.workspaces.scroll(d);
+        } else if (this._ctx.shell.popouts.switcher && this._within(this.window.actor, y) !== null) {
+            this._ctx.shell.popouts.switcher.step(-d);
         } else if (y < m.height / 2) {
             s.setVolume(s.volume + d * 0.05);
             this._ctx.shell.flashOsd();

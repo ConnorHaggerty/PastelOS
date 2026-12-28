@@ -23,12 +23,13 @@ export function popoutY(center, h, H) {
     return clamp(Math.round(center - h / 2), BORDER, Math.max(BORDER, H - BORDER - h));
 }
 
-/** Rects for every drawer at the given offsets. Sizes are [w, h]. */
-export function layout({W, H, sizes, offsets: o, popoutCenter = H / 2, notifsH = 0}) {
+/** Rects for every drawer at the given offsets. Sizes are [w, h]. The launcher stands on the on-screen keyboard. */
+export function layout({W, H, sizes, offsets: o, popoutCenter = H / 2, notifsH = 0, keyboard = 0}) {
     const right = W - BORDER, bottom = H - BORDER;
     const innerW = W - BAR_W - BORDER;
     const [dw, dh] = sizes.dashboard;
-    const [lw, lh] = sizes.launcher;
+    const lift = Math.max(0, keyboard - BORDER);
+    const lw = sizes.launcher[0], lh = Math.min(sizes.launcher[1], H - BORDER * 2 - lift);
     const [sw, sh] = sizes.session;
     const [ow, oh] = sizes.osd;
     const [bw] = sizes.sidebar;
@@ -43,7 +44,7 @@ export function layout({W, H, sizes, offsets: o, popoutCenter = H / 2, notifsH =
     const sideBottom = Math.min(bottom, utilities.y);
     return {
         dashboard: {x: BAR_W + (innerW - dw) / 2, y: BORDER - (dh + HIDE) * o.dashboard, w: dw, h: dh},
-        launcher: {x: BAR_W + (innerW - lw) / 2, y: bottom - lh + (lh + HIDE) * o.launcher, w: lw, h: lh},
+        launcher: {x: BAR_W + (innerW - lw) / 2, y: bottom - lift - lh + (lh + lift + HIDE) * o.launcher, w: lw, h: lh, lift},
         sidebar: {x: right - bw + (bw + HIDE) * o.sidebar, y: sideTop, w: bw, h: Math.max(0, sideBottom - sideTop)},
         utilities,
         session: {x: right - sidebarShown - sw + (sw + HIDE) * o.session, y: Math.round((H - sh) / 2), w: sw, h: sh},
@@ -56,15 +57,16 @@ export function layout({W, H, sizes, offsets: o, popoutCenter = H / 2, notifsH =
 /**
  * Rects that take part in the surface. Each is stretched back to the edge it flows from, so the
  * overshoot of the opening curve can never tear a panel off the border.
+ * `popoutRound` 1 turns the popout's free side into a half circle (the window wheel).
  */
-export function blobRects(l, o) {
+export function blobRects(l, o, {popoutRound = 0} = {}) {
     const out = [];
     const add = (id, x, y, w, h, extra = {}) => {
         if (w > 0 && h > 0) out.push({id, x, y, w, h, r: PANEL_RADIUS, ...extra});
     };
     const p = l.popout, d = l.dashboard, la = l.launcher, s = l.session, os = l.osd, sb = l.sidebar, u = l.utilities, n = l.notifs;
     if (o.dashboard < 1) add('dashboard', d.x, Math.min(d.y, BORDER), d.w, d.h + Math.max(0, d.y - BORDER));
-    if (o.launcher < 1) add('launcher', la.x, la.y, la.w, la.h + Math.max(0, -(la.h + HIDE) * o.launcher));
+    if (o.launcher < 1) add('launcher', la.x, la.y, la.w, la.h + la.lift + Math.max(0, -(la.h + la.lift + HIDE) * o.launcher));
     if (o.session < 1) add('session', s.x, s.y, s.w + Math.max(0, -(s.w + HIDE) * o.session), s.h);
     if (o.osd < 1) add('osd', os.x, os.y, os.w + Math.max(0, -(os.w + HIDE) * o.osd), os.h);
     // sidebar and utilities share a straight seam once the sidebar is out
@@ -82,9 +84,12 @@ export function blobRects(l, o) {
     }
     if (n.h > 0) add('notifs', n.x, n.y, n.w, n.h);
     // the popout reaches 20% back under the bar (PanelBlobs.popoutBg.extraWidth)
-    if (o.popout < 1) add('popout', Math.min(p.x, BAR_W) - p.w * 0.2, p.y, p.w * 1.2 + Math.max(0, p.x - BAR_W), p.h);
+    if (o.popout < 1) add('popout', Math.min(p.x, BAR_W) - p.w * 0.2, p.y, p.w * 1.2 + Math.max(0, p.x - BAR_W), p.h,
+        {r: popoutRadius(p, popoutRound), tl: PANEL_RADIUS, bl: PANEL_RADIUS});
     return out;
 }
+
+export const popoutRadius = ({w, h}, round) => PANEL_RADIUS + (Math.max(PANEL_RADIUS, Math.min(w, h) / 2) - PANEL_RADIUS) * clamp(round, 0, 1);
 
 export function newState() {
     return {dashboard: false, launcher: false, session: false, osd: false, sidebar: false, utilities: false,

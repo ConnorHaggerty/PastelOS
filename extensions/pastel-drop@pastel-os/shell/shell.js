@@ -6,7 +6,7 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {BAR_W, BORDER, ROUNDING, PANEL_RADIUS, DRAWERS, layout, blobRects, interact, contains, newState} from '../lib/drawers.js';
+import {BAR_W, BORDER, ROUNDING, PANEL_RADIUS, DRAWERS, layout, blobRects, popoutRadius, interact, contains, newState} from '../lib/drawers.js';
 import {hexToRgba} from '../lib/geometry.js';
 import {SPATIAL} from '../lib/easing.js';
 import {INSTANT, chrome, hasKeyboard, silenceStockSuper} from '../lib/compat.js';
@@ -18,6 +18,8 @@ import {Launcher} from './launcher.js';
 import {Session, Osd, Sidebar, Utilities} from './panels.js';
 
 const OSD_MS = 2000, DWELL_MS = 90, WATCH_MS = 200;
+const TAP_SLOP = 14;                                  // a finger that moved less than this tapped
+const TAP_POPOUTS = ['activewindow', 'switcher', 'tray'];    // the status icons open Quick Settings instead
 const MODAL = ['launcher', 'session', 'sidebar'];
 const GLASS_ALPHA = 0.82;
 const RAISED = ['dashboard', 'launcher', 'session', 'sidebar', 'utilities'];
@@ -30,6 +32,7 @@ export class CaelestiaShell {
         this.state = newState();
         this._pressed = false;
         this._grab = null;
+        this._touch = null;    // the last touch, until the mouse moves again
         this._timers = {};
         this._ids = [];
         this._live = new Set();    // open drawers, shown even while still tucked behind their edge
@@ -77,6 +80,8 @@ export class CaelestiaShell {
             this._h[id] = new Tween(this.root, 1, place);
         }
         this._center = new Tween(this.root, 0, place);
+        this._round = new Tween(this.root, 0, place);    // 1: the popout is the round window wheel
+        this._keyboard = new Tween(this.root, 0, place);
         this.bar = new Bar(ctx);
         this.root.add_child(this.bar.actor);
 
@@ -89,6 +94,8 @@ export class CaelestiaShell {
         this._extra = [];
         this._ids.push(
             [lm, lm.connect('monitors-changed', () => this._relocate())],
+            [Main.keyboard, Main.keyboard.connect('visibility-changed', () => this._syncKeyboard())],
+            [lm.keyboardBox, lm.keyboardBox.connect('notify::height', () => this._syncKeyboard())],
             [Main.overview, Main.overview.connect('showing', () => this.closeAll())],
             [ctx.theme, ctx.theme.connect('changed', () => this._paint())],
             [this.root, this.root.connect('notify::visible', () => {
@@ -216,6 +223,11 @@ export class CaelestiaShell {
         this._place();
     }
 
+    _syncKeyboard() {
+        const lm = Main.layoutManager;
+        this._keyboard.to(Main.keyboard.visible && lm.keyboardMonitor === this.monitor ? lm.keyboardBox.height : 0);
+    }
+
     /** Other monitors get the plain border, as Caelestia does for screens without a bar. */
     _borders() {
         this._extra.forEach(a => a.destroy());
@@ -298,7 +310,7 @@ export class CaelestiaShell {
         const [nw, nh] = this._bannerRect();
         const sizes = {notifs: [nw, nh]};
         for (const id of DRAWERS) sizes[id] = [this._w[id].value, this._h[id].value];
-        return layout({W: this.monitor.width, H: this.monitor.height, sizes, offsets: this._offsets, popoutCenter: this._center.value, notifsH: nh});
+        return layout({W: this.monitor.width, H: this.monitor.height, sizes, offsets: this._offsets, popoutCenter: this._center.value, notifsH: nh, keyboard: this._keyboard.value});
     }
 
     _place() {
@@ -332,7 +344,13 @@ export class CaelestiaShell {
                 a.set_position(0, Math.round((ht - a.height) / 2));
             }
         }
-        this.surface.setRects(blobRects(r, o));
+        const popoutRound = this._round.value;
+        this.surface.setRects(blobRects(r, o, {popoutRound}));
+        const free = Math.round(popoutRadius(r.popout, popoutRound));
+        if (free !== this._glassFree) {
+            this._glassFree = free;
+            this._glass.get('popout').style = `border-radius: ${PANEL_RADIUS}px ${free}px ${free}px ${PANEL_RADIUS}px;`;
+        }
         this._placing = false;
     }
 
@@ -360,7 +378,9 @@ export class CaelestiaShell {
         this.set(id, !this.state[id]);
     }
 
-    closePopout() {
+    /** `hold`: the pointer may still be on the bar item; do not open it again until it has left. */
+    closePopout({hold = false} = {}) {
+        this._held = hold && !this._touch ? this.state.popout?.name : null;
         this._apply({...this.state, popout: null});
     }
 
@@ -434,8 +454,14 @@ export class CaelestiaShell {
         this._holders.popout.show();
         this.popouts.show(next.name);
         this._measure('popout');
-        if (hidden) this._center.snap(next.center);
-        else this._center.to(next.center);
+        const round = next.name === 'switcher' ? 1 : 0;
+        if (hidden) {
+            this._center.snap(next.center);
+            this._round.snap(round);
+        } else {
+            this._center.to(next.center);
+            this._round.to(round);
+        }
         this._off.popout.to(0, SPATIAL);
     }
 
@@ -459,7 +485,8 @@ export class CaelestiaShell {
     /** Keyboard panels hold a grab; hover panels never do, so windows stay usable beside them. */
     _syncModal() {
         const s = this.state;
-        const need = MODAL.some(id => s[id]) || (s.dashboard && (s.keys || s.pinned));
+        // a finger has no hover to close things with: grab, so that a tap elsewhere does
+        const need = MODAL.some(id => s[id]) || (s.dashboard && (s.keys || s.pinned)) || (this._touch && (s.dashboard || s.utilities || s.popout));
         if (need && !this._grab) {
             this.root.reactive = true;
             const grab = Main.pushModal(this.root, {actionMode: Shell.ActionMode.POPUP});
@@ -483,11 +510,17 @@ export class CaelestiaShell {
         if (t === T.KEY_PRESS) return this._key(ev);
         const [sx, sy] = ev.get_coords();
         const x = sx - this.monitor.x, y = sy - this.monitor.y;
-        if (t === T.MOTION || t === T.TOUCH_UPDATE || t === T.ENTER) {
+        // a grab keeps events from the on-screen keyboard unless they are handed over
+        if (this._grab && t !== T.ENTER && t !== T.LEAVE && global.stage.get_event_actor(ev) && Main.keyboard.maybeHandleEvent?.(ev)) return Clutter.EVENT_STOP;
+        if ([T.TOUCH_BEGIN, T.TOUCH_UPDATE, T.TOUCH_END, T.TOUCH_CANCEL].includes(t)) return this._touched(ev, t, x, y);
+        if (t === T.MOTION) this._touch = null;
+        // panels moving under a resting mouse, or under the finger
+        if (this._touch && (t === T.ENTER || t === T.LEAVE)) return Clutter.EVENT_PROPAGATE;
+        if (t === T.MOTION || t === T.ENTER) {
             this._pointer(x, y);
         } else if (t === T.LEAVE) {
             this._after('leave', 40, () => this._poll());
-        } else if (t === T.BUTTON_PRESS || t === T.TOUCH_BEGIN) {
+        } else if (t === T.BUTTON_PRESS) {
             if (this._grab && !contains(x, y, this._hit())) {
                 this.closeAll();
                 return Clutter.EVENT_STOP;
@@ -496,11 +529,83 @@ export class CaelestiaShell {
             this.state = {...this.state, drag: [x, y]};
             this._maybePin(ev);
             if (this.state.sidebar) return this.panels.sidebar.maybeCollapse(ev);
-        } else if (t === T.BUTTON_RELEASE || t === T.TOUCH_END || t === T.TOUCH_CANCEL) {
+        } else if (t === T.BUTTON_RELEASE) {
             this._pressed = false;
             this.state = {...this.state, drag: null};
         }
         return Clutter.EVENT_PROPAGATE;
+    }
+
+    /**
+     * Fingers: tap or swipe an edge to open its panel, tap elsewhere to close it. The window title opens on
+     * the way down, so one movement can open the wheel, slide to a window and let go.
+     */
+    _touched(ev, t, x, y) {
+        const T = Clutter.EventType, slot = ev.get_event_sequence().get_slot();
+        const key = [t, slot, ev.get_time(), x, y].join();    // with a grab, the root and the panel both get to see it
+        if (key === this._touchKey) return Clutter.EVENT_PROPAGATE;
+        this._touchKey = key;
+        const s = this.state, wheel = this.popouts.switcher;
+        if (t === T.TOUCH_BEGIN) {
+            if (this._touch?.down) return Clutter.EVENT_PROPAGATE;    // one finger at a time
+            const outside = this._grab && !contains(x, y, this._hit());
+            this._touch = {slot, from: [x, y], down: !outside, moved: false, opened: false};
+            if (outside) {
+                this.closeAll();
+                return Clutter.EVENT_STOP;
+            }
+            this._pressed = true;
+            this.state = {...s, drag: [x, y]};
+            this._maybePin(ev);
+            const at = this._tapPopout(x, y);
+            if (at && at.name !== s.popout?.name) {
+                this._touch.opened = true;
+                this._apply({...this.state, popout: at});
+            }
+            if (this.state.sidebar) return this.panels.sidebar.maybeCollapse(ev);
+            return Clutter.EVENT_PROPAGATE;
+        }
+        const f = this._touch;
+        if (!f?.down || f.slot !== slot) return Clutter.EVENT_PROPAGATE;
+        f.moved ||= Math.hypot(x - f.from[0], y - f.from[1]) > TAP_SLOP;
+        if (t === T.TOUCH_UPDATE) {
+            if (wheel && f.moved) wheel.touch(...ev.get_coords());
+            // only what a drag does: nothing opens or closes for merely being under the finger
+            else if (!wheel) {
+                const next = interact({...s, visited: {}}, {x, y, pressed: true}, {...this._hit(), hover: false});
+                // the volume stays on its timer, also while its slider is dragged
+                this._apply({...next, visited: {}, shortcut: {...next.shortcut, osd: s.shortcut.osd}});
+            }
+            return Clutter.EVENT_PROPAGATE;
+        }
+        f.down = this._pressed = false;
+        this.state = {...s, drag: null};
+        if (t === T.TOUCH_CANCEL) return Clutter.EVENT_PROPAGATE;
+        if (wheel && !(f.opened && !f.moved)) {
+            if (wheel.touch(...ev.get_coords()) || (!f.moved && this._tapPopout(x, y)?.name === 'switcher')) wheel.activate();
+            else if (!f.moved && x < BAR_W) this.closePopout();
+        } else if (!f.moved && !f.opened) {
+            this._tapped(x, y);
+        }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    _tapPopout(x, y) {
+        if (x < 0 || x >= BAR_W || this.state.launcher || this.state.session || this._qs?.menu.isOpen) return null;
+        const at = this.bar.popoutAt(y);
+        return at && TAP_POPOUTS.includes(at.name) ? at : null;
+    }
+
+    /** A tap on an edge opens what hovering it would. */
+    _tapped(x, y) {
+        if (x < BAR_W) {
+            if (this.state.popout) this.closePopout();
+            return;
+        }
+        const s = this.state, h = interact(s, {x, y, pressed: false}, this._hit());
+        if (h.osd && !s.osd) this.flashOsd();
+        if ((h.dashboard && !s.dashboard) || (h.utilities && !s.utilities))
+            this._apply({...s, dashboard: s.dashboard || h.dashboard, utilities: s.utilities || h.utilities});
     }
 
     /** Clicking into a text field on a hovered dashboard keeps it open and gives it the keyboard. */
@@ -538,8 +643,7 @@ export class CaelestiaShell {
         const opening = !this._pressed && ((next.popout && !prev.popout) || ['dashboard', 'osd', 'utilities'].some(id => next[id] && !prev[id]));
         if (opening && !settled) {
             this._timers.dwell || this._after('dwell', DWELL_MS, () => {
-                const [px, py] = this._where();
-                this._pointer(px, py, true);
+                this._poll();
             });
             return;
         }
@@ -548,7 +652,13 @@ export class CaelestiaShell {
 
     _popoutFor(x, y, cur) {
         if (this.state.launcher || this.state.session || this._qs?.menu.isOpen) return null;
-        if (x >= 0 && x < BAR_W && y >= 0 && y < this.monitor.height) return this.bar.popoutAt(y);
+        if (x >= 0 && x < BAR_W && y >= 0 && y < this.monitor.height) {
+            const at = this.bar.popoutAt(y);
+            if (at && at.name === this._held) return null;
+            this._held = null;
+            return at;
+        }
+        this._held = null;
         if (!cur) return null;
         if (cur.name === 'tray' && this.bar.tray.menuOpen) return cur;
         const p = this._last.rects.popout;
@@ -562,7 +672,7 @@ export class CaelestiaShell {
 
     /** Windows swallow motion once the pointer is over them, so look for ourselves. */
     _poll() {
-        if (this._pressed) return;
+        if (this._pressed || this._touch) return;
         const [x, y] = this._where();
         this._pointer(x, y, true);
     }
@@ -615,7 +725,7 @@ export class CaelestiaShell {
             this._qs.menu.sourceActor = this._qs.source;
             this._qs.menu._boxPointer._userArrowSide = this._qs.side;
         }
-        for (const t of [...Object.values(this._off), ...Object.values(this._w), ...Object.values(this._h), this._center]) t.destroy();
+        for (const t of [...Object.values(this._off), ...Object.values(this._w), ...Object.values(this._h), this._center, this._round, this._keyboard]) t.destroy();
         this._extra.forEach(a => a.destroy());
         this._placing = true;
         Object.values(this.panels).forEach(p => p.destroy());

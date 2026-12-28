@@ -39,6 +39,11 @@
       <default>true</default>
       <summary>Moving the pointer to a screen edge opens its panel; off, the edges have to be dragged</summary>
     </key>
+    <key name="title-flyout" type="s">
+      <choices><choice value='preview'/><choice value='switcher'/></choices>
+      <default>'preview'</default>
+      <summary>What hovering the window title on the bar opens: a preview of the window, or a wheel to switch windows</summary>
+    </key>
     <key name="snappy-page-switch" type="b">
       <default>true</default>
       <summary>Quicker tab switching than Caelestia's default</summary>

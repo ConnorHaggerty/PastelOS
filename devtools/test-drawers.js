@@ -1,6 +1,7 @@
 // Unit checks for the Caelestia drawer layout, blob surface maths and hover/drag rules.
 // Run: gjs -m devtools/test-drawers.js
 import {BAR_W, BORDER, ROUNDING, layout, blobRects, interact, contains, newState, popoutY} from '../extensions/pastel-drop@pastel-os/lib/drawers.js';
+import {SIZE, HUB, hit, slotAngle, slotPosition, nearestTurn, iconSize} from '../extensions/pastel-drop@pastel-os/lib/wheel.js';
 import {surfaceSdf, disjoint, paintRegions, packUniforms, UNIFORMS} from '../extensions/pastel-drop@pastel-os/lib/blob.js';
 import {bezier, SPATIAL} from '../extensions/pastel-drop@pastel-os/lib/easing.js';
 import {calc} from '../extensions/pastel-drop@pastel-os/lib/calc.js';
@@ -47,11 +48,35 @@ check('border tokens', BORDER === 10 && ROUNDING === 25 && BAR_W === 60);
     check('closed launcher is fully off the bottom', l.launcher.y >= H - BORDER);
     check('closed drawers add nothing to the surface', blobRects(l, {...closed}).length === 0);
 }
+{
+    const off = {...closed, launcher: 0}, l = at({launcher: 0}, {keyboard: 330}), b = blobRects(l, off).find(r => r.id === 'launcher');
+    check('launcher stands on the on-screen keyboard', l.launcher.y + l.launcher.h === H - 330 && b.y + b.h === H - BORDER);
+    check('and is never pushed off the top', layout({W, H: 700, sizes, offsets: off, keyboard: 330}).launcher.y >= BORDER);
+}
 check('popout starts at the bar', at({popout: 0}).popout.x === BAR_W);
 check('popout is kept inside the border', popoutY(980, 240, H) + 240 <= H - BORDER && popoutY(5, 240, H) >= BORDER);
 {
     const l = at({sidebar: 0, utilities: 0}, {notifsH: 120});
     check('sidebar starts below notifications', l.sidebar.y === BORDER + 120);
+}
+
+// ── the window wheel ──
+for (const n of [1, 2, 5, 14]) {
+    const spots = Array.from({length: n}, (_, i) => slotPosition(slotAngle(i, n)));
+    check(`wheel of ${n}: every icon is found under itself`, spots.every(([x, y], i) => hit(x, y, n) === i));
+    check(`wheel of ${n}: icons stay between hub and rim`, spots.every(([x, y]) => {
+        const d = Math.hypot(x - SIZE / 2, y - SIZE / 2), r = iconSize(n) / 2;
+        return d - r >= HUB / 2 && d + r <= SIZE / 2;
+    }));
+    check(`wheel of ${n}: icons do not overlap`, n < 2 || Math.hypot(spots[0][0] - spots[1][0], spots[0][1] - spots[1][1]) > iconSize(n));
+}
+check('wheel: hub and corners', hit(SIZE / 2, SIZE / 2, 4) === 'hub' && hit(3, 3, 4) === null);
+check('wheel: the marker takes the short way round', Math.abs(nearestTurn(slotAngle(0, 8), slotAngle(7, 8)) - slotAngle(0, 8)) < 1);
+{
+    const l = at({popout: 0}), off = {...closed, popout: 0};
+    const corner = [BAR_W + l.popout.w - 6, l.popout.y + 6];
+    const s = popoutRound => surfaceSdf(...corner, {W, H, rects: blobRects(l, off, {popoutRound})});
+    check('wheel: the panel turns round', s(0) < s(1) && s(1) > 5);
 }
 
 // ── surface: one continuous shape ──

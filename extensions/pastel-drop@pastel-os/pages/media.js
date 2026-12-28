@@ -6,7 +6,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {Page} from './ui.js';
 import {hexToRgba} from '../lib/geometry.js';
-import {icon, text, row, col, iconButton, materialIcon, Shape, Cover} from '../shell/kit.js';
+import {dragArea, icon, text, row, col, iconButton, materialIcon, Shape, Cover} from '../shell/kit.js';
 
 const {CENTER, FILL, START} = Clutter.ActorAlign;
 const W = 1000, H = 320, SIDE = 300, COVER = 200, BARS = 45;
@@ -28,35 +28,13 @@ class SeekBar {
         this._phase = 0;
         this.actor = new St.DrawingArea({x_expand: true, height: 24, y_align: CENTER, reactive: true});
         this.actor.connect('repaint', a => this._paint(a));
-        this.actor.connect('button-press-event', (_a, ev) => {
-            if (!this.enabled) return Clutter.EVENT_PROPAGATE;
-            this._grab = global.stage.grab(this.actor);
-            this._move(ev);
-            return Clutter.EVENT_STOP;
-        });
-        this.actor.connect('motion-event', (_a, ev) => {
-            if (!this._grab) return Clutter.EVENT_PROPAGATE;
-            this._move(ev);
-            return Clutter.EVENT_STOP;
-        });
-        this.actor.connect('button-release-event', () => {
-            if (!this._grab) return Clutter.EVENT_PROPAGATE;
-            this._release();
-            this._onSeek(this.value);
-            return Clutter.EVENT_STOP;
-        });
-        this.actor.connect('destroy', () => this._release());
+        this._drag = dragArea(this.actor, {enabled: () => this.enabled, onMove: ev => this._move(ev), onEnd: () => this._onSeek(this.value)});
         const id = ctx.theme.connect('changed', () => this.actor.queue_repaint());
         this.actor.connect('destroy', () => ctx.theme.disconnect(id));
     }
 
     get dragging() {
-        return !!this._grab;
-    }
-
-    _release() {
-        this._grab?.dismiss();
-        this._grab = null;
+        return this._drag.active;
     }
 
     _move(ev) {
@@ -68,7 +46,7 @@ class SeekBar {
     }
 
     set(v) {
-        if (this._grab) return;
+        if (this.dragging) return;
         this.value = Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
         this.actor.queue_repaint();
     }

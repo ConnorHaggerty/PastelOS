@@ -357,6 +357,161 @@ export default class Harness extends Extension {
         await settle();
         check('popouts close', !sh.state.popout && !sh._holders.popout.visible);
         const wm = global.workspace_manager;
+
+        // ── the window wheel, instead of the preview ──
+        const titled = t => global.display.list_all_windows().find(w => w.title === t);
+        const extra = [['Second window', 'org.gnome.Settings'], ['Third window', 'org.gnome.Calculator'], ['Fourth window', 'org.gnome.Nautilus']];
+        for (const [title, id] of extra) {
+            GLib.spawn_async(null, ['gjs', '-m', `${this.path}/win.js`, title, id], null, GLib.SpawnFlags.SEARCH_PATH, null);
+            await waitFor(() => titled(title), title);
+            await sleep(400);
+        }
+        const [second, third, fourth] = extra.map(([t]) => titled(t));
+        second.change_workspace_by_index(1, true);
+        const now0 = () => global.get_current_time();
+        const focus = async w => {
+            Main.activateWindow(w, now0());
+            await sleep(700);
+        };
+        await focus(second);
+        await focus(third);
+        await focus(win);
+        ext._settings.set_string('title-flyout', 'switcher');
+        const wheel = () => sh.popouts.switcher;
+        const onTitle = async () => {
+            await away();
+            const a = sh.bar.window, [ax, ay] = a.actor.get_transformed_position();
+            await move(ax - mon.x + 20, ay - mon.y + a.extent[0] + 10, 200);
+            await shot(out, 'wheel-opening');
+            await sleep(1100);
+        };
+        await onTitle();
+        check('hovering the title opens the wheel', sh.state.popout?.name === 'switcher' && wheel()?.count === 4, wheel()?.count);
+        check('it starts on the window before this one', wheel()?.selected.win === third, wheel()?.selected?.win.title);
+        await shot(out, 'wheel');
+        const scroll = async dir => {
+            mouse.notify_discrete_scroll(now(), dir, Clutter.ScrollSource.WHEEL);
+            await sleep(700);
+        };
+        await scroll(Clutter.ScrollDirection.DOWN);
+        check('scrolling the title turns it', wheel()?.selected.win === second, wheel()?.selected?.win.title);
+        await shot(out, 'wheel-scrolled');
+        await press(true);
+        await press(false);
+        await sleep(1000);
+        check('clicking goes to the window and its workspace', global.display.focus_window === second && wm.get_active_workspace_index() === 1, global.display.focus_window?.title);
+        check('a longer title is not cut to the last one', !sh.bar.window._labels[sh.bar.window._cur].clutter_text.get_layout().is_ellipsized());
+        check('and the wheel stays shut under the pointer', !sh.state.popout && !wheel());
+        await onTitle();
+        const slot = wheel()._slots.findIndex(s => s.win === fourth);
+        await move(...at(wheel()._slots[slot].actor), 700);
+        check('pointing at an icon selects it', wheel()?.selected.win === fourth, wheel()?.selected?.win.title);
+        fourth.delete(now0());
+        await sleep(900);
+        check('a closed window leaves the ring', wheel()?.count === 3 && !!wheel().selected, wheel()?.count);
+        await shot(out, 'wheel-closed-one');
+        const back = wheel()._slots.findIndex(s => s.win === win);
+        await click(...at(wheel()._slots[back].actor));
+        await sleep(900);
+        check('clicking an icon goes there', global.display.focus_window === win && wm.get_active_workspace_index() === 0, global.display.focus_window?.title);
+        // ── the same with a finger, and the other panels ──
+        const finger = seat.create_virtual_device(Clutter.InputDeviceType.TOUCHSCREEN_DEVICE);
+        const down = async (x, y) => {
+            finger.notify_touch_down(now(), 0, mon.x + x, mon.y + y);
+            await sleep(80);
+        };
+        const slide = async (x1, y1, x2, y2) => {
+            for (let i = 1; i <= 8; i++) {
+                finger.notify_touch_motion(now(), 0, mon.x + x1 + (x2 - x1) * i / 8, mon.y + y1 + (y2 - y1) * i / 8);
+                await sleep(25);
+            }
+        };
+        const up = async (ms = 900) => {
+            finger.notify_touch_up(now(), 0);
+            await sleep(ms);
+        };
+        const tap = async (x, y, ms) => {
+            await down(x, y);
+            await up(ms);
+        };
+        const swipe = async (x1, y1, x2, y2) => {
+            await down(x1, y1);
+            await slide(x1, y1, x2, y2);
+            await up();
+        };
+        const title = () => {
+            const a = sh.bar.window, [ax, ay] = a.actor.get_transformed_position();
+            return [ax - mon.x + 20, ay - mon.y + a.extent[0] + 10];
+        };
+        const slotOf = w => at(wheel()._slots.find(s => s.win === w).actor);
+        await away();
+        await settle();
+        await tap(...title(), 1500);
+        check('touch: a tap on the title opens the wheel, and it stays', sh.state.popout?.name === 'switcher' && !!wheel());
+        await shot(out, 'touch-wheel');
+        await tap(...slotOf(second));
+        check('touch: a tap on an icon goes there', global.display.focus_window === second && !wheel(), global.display.focus_window?.title);
+        await down(...title());
+        await sleep(1100);
+        const target = slotOf(third);
+        await slide(...title(), ...target);
+        check('touch: sliding onto the ring selects', wheel()?.selected.win === third, wheel()?.selected?.win.title);
+        await up();
+        check('touch: letting go switches', global.display.focus_window === third && !wheel(), global.display.focus_window?.title);
+        await tap(...title(), 1200);
+        await tap(mon.width - 300, 500);
+        check('touch: a tap elsewhere closes it', !sh.state.popout && !sh._grab && global.display.focus_window === third);
+        await swipe(mon.width / 2, 3, mon.width / 2, 160);
+        check('touch: swiping down opens the dashboard, and it stays', sh.isOpen('dashboard'));
+        await tap(mon.width - 200, mon.height - 200);
+        check('touch: and a tap elsewhere closes it', !sh.isOpen('dashboard') && !sh._grab);
+        await tap(mon.width - 4, mon.height - 4);
+        check('touch: a tap in the corner opens the utilities', sh.isOpen('utilities'));
+        await tap(500, 300);
+        check('touch: and a tap elsewhere closes them', !sh.isOpen('utilities'));
+        await swipe(mon.width - 3, mon.height / 2, mon.width - 90, mon.height / 2);
+        check('touch: swiping in from the right opens the session menu', sh.isOpen('session'));
+        await tap(500, 300);
+        await tap(mon.width - 3, mon.height / 2, 500);
+        check('touch: a tap on the right edge shows the volume', sh.isOpen('osd'));
+        const moved = [], vol = sh.panels.osd._vol, wasMoved = vol._onMoved;
+        vol._onMoved = v => moved.push(v);
+        const [vx, vy] = at(vol.actor);
+        await swipe(vx, vy + 40, vx, vy - 40);
+        vol._onMoved = wasMoved;
+        check('touch: a finger drags the slider', moved.length > 3 && moved.at(-1) > moved[0] && !vol.dragging, `${moved.length} moves`);
+        await sleep(2300);
+        check('touch: the volume goes away by itself', !sh.isOpen('osd'));
+        const a11y = new Gio.Settings({schema_id: 'org.gnome.desktop.a11y.applications'});
+        a11y.set_boolean('screen-keyboard-enabled', true);
+        await tap(...at(sh.bar.entries[0]), 1500);
+        check('touch: the logo opens the launcher', sh.isOpen('launcher'));
+        const find = (a, ok) => (ok(a) ? a : a.get_children().map(c => find(c, ok)).find(Boolean));
+        const oskKey = Main.layoutManager.keyboardBox.mapped
+            ? find(Main.layoutManager.keyboardBox, a => a.mapped && a.has_style_class_name?.('keyboard-key') && a.label === 'k') : null;
+        if (oskKey) {
+            await tap(...at(oskKey), 700);
+            check('touch: the on-screen keyboard types into it', sh.isOpen('launcher') && sh.panels.launcher.entry.text === 'k', sh.panels.launcher.entry.text);
+            const field = sh.panels.launcher.entry, bottom = field.get_transformed_position()[1] + field.height;
+            check('touch: and does not cover the search field', bottom <= mon.y + mon.height - Main.layoutManager.keyboardBox.height, Math.round(bottom));
+            await shot(out, 'touch-keyboard');
+        } else {
+            say('on-screen keyboard: did not come up');
+        }
+        a11y.set_boolean('screen-keyboard-enabled', false);
+        sh.closeAll();
+        await settle();
+        await focus(win);
+        await onTitle();
+        check('touch: the mouse still hovers afterwards', sh.state.popout?.name === 'switcher' && !sh._grab);
+
+        ext._settings.set_string('title-flyout', 'preview');
+        second.delete(now0());
+        third.delete(now0());
+        await away();
+        await settle();
+        check('the wheel leaves with the pointer', !sh.state.popout && !sh._holders.popout.visible);
+
         await click(...at(sh.bar.workspaces._cells[1].actor));
         await sleep(900);
         check('clicking a workspace switches to it', wm.get_active_workspace_index() === 1);
