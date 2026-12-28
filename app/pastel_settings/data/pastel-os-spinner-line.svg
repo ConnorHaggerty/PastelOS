@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 28" width="392" height="28">
+  <title>Pastel OS — line loader</title>
+  <style>
+    .px { animation: chase 1.8s linear infinite; opacity: 0.16; }
+    @keyframes chase {
+      0%   { opacity: 1; }
+      38%  { opacity: 0.16; }
+      100% { opacity: 0.16; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .px { animation: breathe 2.4s ease-in-out infinite; animation-delay: 0s !important; }
+      @keyframes breathe { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+    }
+  </style>
+  <rect class="px" style="animation-delay:-1.798s" x="1.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f2a0b8"/>
+  <rect class="px" style="animation-delay:-1.732s" x="15.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f29cac"/>
+  <rect class="px" style="animation-delay:-1.665s" x="29.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f1999f"/>
+  <rect class="px" style="animation-delay:-1.598s" x="43.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f19593"/>
+  <rect class="px" style="animation-delay:-1.532s" x="57.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f09286"/>
+  <rect class="px" style="animation-delay:-1.465s" x="71.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f09481"/>
+  <rect class="px" style="animation-delay:-1.399s" x="85.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f09d83"/>
+  <rect class="px" style="animation-delay:-1.332s" x="99.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f0a684"/>
+  <rect class="px" style="animation-delay:-1.265s" x="113.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f0af86"/>
+  <rect class="px" style="animation-delay:-1.199s" x="127.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#f0b888"/>
+  <rect class="px" style="animation-delay:-1.132s" x="141.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#edbe84"/>
+  <rect class="px" style="animation-delay:-1.066s" x="155.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#eac481"/>
+  <rect class="px" style="animation-delay:-0.999s" x="169.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#e7cb7d"/>
+  <rect class="px" style="animation-delay:-0.932s" x="183.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#e4d17a"/>
+  <rect class="px" style="animation-delay:-0.866s" x="197.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#d7d57f"/>
+  <rect class="px" style="animation-delay:-0.799s" x="211.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#c1d78c"/>
+  <rect class="px" style="animation-delay:-0.733s" x="225.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#aad99a"/>
+  <rect class="px" style="animation-delay:-0.666s" x="239.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#94dba7"/>
+  <rect class="px" style="animation-delay:-0.599s" x="253.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#7eddb5"/>
+  <rect class="px" style="animation-delay:-0.533s" x="267.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#7fd7c2"/>
+  <rect class="px" style="animation-delay:-0.466s" x="281.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#80d2ce"/>
+  <rect class="px" style="animation-delay:-0.400s" x="295.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#81ccdb"/>
+  <rect class="px" style="animation-delay:-0.333s" x="309.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#82c7e8"/>
+  <rect class="px" style="animation-delay:-0.266s" x="323.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#88c1ed"/>
+  <rect class="px" style="animation-delay:-0.200s" x="337.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#95bbec"/>
+  <rect class="px" style="animation-delay:-0.133s" x="351.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#a1b4eb"/>
+  <rect class="px" style="animation-delay:-0.067s" x="365.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#aeaee9"/>
+  <rect class="px" style="animation-delay:0.000s" x="379.2" y="1.2" width="11.6" height="11.6" rx="2.8" fill="#baa8e8"/>
+  <rect class="px" style="animation-delay:-1.798s" x="1.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f2a0b8"/>
+  <rect class="px" style="animation-delay:-1.732s" x="15.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f29cac"/>
+  <rect class="px" style="animation-delay:-1.665s" x="29.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f1999f"/>
+  <rect class="px" style="animation-delay:-1.598s" x="43.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f19593"/>
+  <rect class="px" style="animation-delay:-1.532s" x="57.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f09286"/>
+  <rect class="px" style="animation-delay:-1.465s" x="71.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f09481"/>
+  <rect class="px" style="animation-delay:-1.399s" x="85.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f09d83"/>
+  <rect class="px" style="animation-delay:-1.332s" x="99.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f0a684"/>
+  <rect class="px" style="animation-delay:-1.265s" x="113.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f0af86"/>
+  <rect class="px" style="animation-delay:-1.199s" x="127.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#f0b888"/>
+  <rect class="px" style="animation-delay:-1.132s" x="141.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#edbe84"/>
+  <rect class="px" style="animation-delay:-1.066s" x="155.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#eac481"/>
+  <rect class="px" style="animation-delay:-0.999s" x="169.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#e7cb7d"/>
+  <rect class="px" style="animation-delay:-0.932s" x="183.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#e4d17a"/>
+  <rect class="px" style="animation-delay:-0.866s" x="197.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#d7d57f"/>
+  <rect class="px" style="animation-delay:-0.799s" x="211.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#c1d78c"/>
+  <rect class="px" style="animation-delay:-0.733s" x="225.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#aad99a"/>
+  <rect class="px" style="animation-delay:-0.666s" x="239.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#94dba7"/>
+  <rect class="px" style="animation-delay:-0.599s" x="253.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#7eddb5"/>
+  <rect class="px" style="animation-delay:-0.533s" x="267.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#7fd7c2"/>
+  <rect class="px" style="animation-delay:-0.466s" x="281.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#80d2ce"/>
+  <rect class="px" style="animation-delay:-0.400s" x="295.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#81ccdb"/>
+  <rect class="px" style="animation-delay:-0.333s" x="309.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#82c7e8"/>
+  <rect class="px" style="animation-delay:-0.266s" x="323.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#88c1ed"/>
+  <rect class="px" style="animation-delay:-0.200s" x="337.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#95bbec"/>
+  <rect class="px" style="animation-delay:-0.133s" x="351.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#a1b4eb"/>
+  <rect class="px" style="animation-delay:-0.067s" x="365.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#aeaee9"/>
+  <rect class="px" style="animation-delay:0.000s" x="379.2" y="15.2" width="11.6" height="11.6" rx="2.8" fill="#baa8e8"/>
+</svg>

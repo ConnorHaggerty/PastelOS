@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.pastel-drop" path="/org/gnome/shell/extensions/pastel-drop/">
+    <key name="tabs" type="as">
+      <default>['dashboard', 'media', 'performance', 'weather', 'calendar', 'timer', 'reminders', 'agents']</default>
+      <summary>Dashboard tabs, in order</summary>
+    </key>
+    <key name="default-tab" type="s">
+      <default>'dashboard'</default>
+      <summary>Tab shown the first time the dashboard opens</summary>
+    </key>
+    <key name="fluid-quick-settings" type="b">
+      <default>true</default>
+      <summary>Spring motion for Quick Settings and the power menu</summary>
+    </key>
+    <key name="variant" type="s">
+      <choices><choice value='auto'/><choice value='dark'/><choice value='light'/><choice value='river'/><choice value='ink'/></choices>
+      <default>'auto'</default>
+      <summary>Colour variant (auto follows the Sqsy theme)</summary>
+    </key>
+    <key name="accent" type="s">
+      <default>'auto'</default>
+      <summary>Accent pastel (auto follows the Sqsy theme)</summary>
+    </key>
+    <key name="toggle-drop" type="as">
+      <default><![CDATA[['<Super>c']]]></default>
+      <summary>Open or close the dashboard</summary>
+    </key>
+    <key name="fallback-opacity" type="s">
+      <choices><choice value='solid'/><choice value='tint'/></choices>
+      <default>'solid'</default>
+      <summary>Shell surface when Blur my Shell is not blurring it: solid (fully opaque) or tint (alpha 0.95)</summary>
+    </key>
+    <key name="screen-frame" type="b">
+      <default>true</default>
+      <summary>Caelestia-style border on the other monitors too (the main one always has it)</summary>
+    </key>
+    <key name="hover-open" type="b">
+      <default>true</default>
+      <summary>Moving the pointer to a screen edge opens its panel; off, the edges have to be dragged</summary>
+    </key>
+    <key name="snappy-page-switch" type="b">
+      <default>true</default>
+      <summary>Quicker tab switching than Caelestia's default</summary>
+    </key>
+    <key name="super-launcher" type="b">
+      <default>true</default>
+      <summary>Super opens the launcher (a second press opens the overview)</summary>
+    </key>
+    <key name="weather-location" type="s">
+      <default>''</default>
+      <summary>Town or city for the weather; empty means no weather requests are made</summary>
+    </key>
+    <key name="weather-units" type="s">
+      <choices><choice value='celsius'/><choice value='fahrenheit'/></choices>
+      <default>'celsius'</default>
+      <summary>Temperature unit</summary>
+    </key>
+    <key name="calendar-sync-enabled" type="b">
+      <default>true</default>
+      <summary>Sync external ICS calendars into the Calendar page</summary>
+    </key>
+    <key name="calendar-urls" type="as">
+      <default>[]</default>
+      <summary>ICS feed URLs (e.g. a Google Calendar secret iCal address)</summary>
+    </key>
+    <key name="calendar-files" type="as">
+      <default>[]</default>
+      <summary>Local .ics files to merge into the Calendar page</summary>
+    </key>
+    <key name="calendar-refresh-minutes" type="i">
+      <default>15</default>
+      <range min="1" max="1440"/>
+      <summary>Minutes between ICS feed refreshes</summary>
+    </key>
+  </schema>
+</schemalist>

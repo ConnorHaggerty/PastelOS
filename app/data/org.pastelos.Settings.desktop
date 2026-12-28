@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Pastel Settings
+GenericName=Control Panel
+Comment=Every setting on Pastel OS: network, sound, displays, themes, cursors, power and more
+Exec=pastel-settings
+Icon=org.pastelos.Settings
+Terminal=false
+Type=Application
+Categories=Settings;System;GTK;
+Keywords=control panel;settings;preferences;network;ip;sound;display;theme;cursor;
+StartupNotify=true
+DBusActivatable=false

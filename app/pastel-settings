@@ -1,0 +1,4 @@
+#!/bin/sh
+# Launcher for Pastel Settings; PASTEL_APP_DIR is filled in by scripts/install.sh.
+PASTEL_APP_DIR="${PASTEL_APP_DIR:-$(cd "$(dirname "$(readlink -f "$0")")" && pwd)}"
+cd "$PASTEL_APP_DIR" && exec python3 -m pastel_settings "$@"

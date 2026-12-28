@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.sqsy" path="/org/gnome/shell/extensions/sqsy/">
+    <key name="variant" type="s">
+      <choices><choice value='dark'/><choice value='light'/><choice value='river'/><choice value='ink'/></choices>
+      <default>'river'</default>
+      <summary>Colour variant</summary>
+    </key>
+    <key name="accent" type="s">
+      <choices><choice value='rose'/><choice value='lavender'/><choice value='mint'/><choice value='peach'/><choice value='sky'/><choice value='lemon'/><choice value='coral'/></choices>
+      <default>'lavender'</default>
+      <summary>Accent pastel</summary>
+    </key>
+    <key name="panel-opacity" type="d">
+      <range min="0.0" max="1.0"/>
+      <default>0.55</default>
+      <summary>Top bar opacity (lower lets Blur my Shell show through)</summary>
+    </key>
+    <key name="popup-opacity" type="d">
+      <range min="0.5" max="1.0"/>
+      <default>0.92</default>
+      <summary>Menu and popup opacity</summary>
+    </key>
+    <key name="rainbow-toggles" type="b">
+      <default>true</default>
+      <summary>Give each Quick Settings toggle its own pastel instead of one accent</summary>
+    </key>
+    <key name="gtk-theming" type="b">
+      <default>true</default>
+      <summary>Write matching GTK 3/4 (libadwaita) colours</summary>
+    </key>
+    <key name="sync-color-scheme" type="b">
+      <default>true</default>
+      <summary>Switch the system light/dark preference with the variant</summary>
+    </key>
+    <key name="quick-toggle" type="b">
+      <default>true</default>
+      <summary>Show the Sqsy switcher in Quick Settings</summary>
+    </key>
+  </schema>
+</schemalist>
