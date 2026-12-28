@@ -229,6 +229,20 @@ export default class Harness extends Extension {
         await key(Clutter.KEY_Super_L);
         await sleep(600);
         check('Super opens the launcher', sh.isOpen('launcher'));
+        // opened twice without typing in between: the panel keeps its size, which used to cost it the focus
+        const field = sh.panels.launcher.entry;
+        for (const round of ['first', 'second', 'third']) {
+            if (!sh.isOpen('launcher')) await key(Clutter.KEY_Super_L);
+            await sleep(600);
+            check(`Super puts the cursor in the search field, ${round} time`, field.clutter_text.has_key_focus());
+            await key(Clutter.KEY_Escape);
+            await sleep(900);
+            check(`closing the launcher gives the keyboard back, ${round} time`, !field.clutter_text.has_key_focus() && !sh._grab);
+        }
+        await key(Clutter.KEY_Super_L);
+        for (const c of 'calc') await key(Clutter.unicode_to_keysym(c.codePointAt(0)));
+        await sleep(300);
+        check('typing straight after Super searches', field.text === 'calc', field.text);
         await key(Clutter.KEY_Super_L);
         await sleep(1200);
         check('Super again goes to the overview', !sh.isOpen('launcher') && Main.overview.visible);
@@ -243,6 +257,7 @@ export default class Harness extends Extension {
         await click(...at(sh.bar.entries.at(-1)));
         await settle();
         check('power button opens the session menu', sh.isOpen('session'));
+        check('and focuses its first button', sh.panels.session.buttons[0].has_key_focus());
         await key(Clutter.KEY_Down);
         check('arrow keys move through it', sh.panels.session.buttons[1].has_key_focus());
         await shot(out, 'session');
@@ -284,9 +299,13 @@ export default class Harness extends Extension {
         check('Super+V opens the sidebar', sh.isOpen('sidebar') && !Main.panel.statusArea.dateMenu.menu.isOpen);
         await sleep(1200);
         check('sidebar counts notifications', sh.panels.sidebar.count >= 1, sh.panels.sidebar.count);
+        check('and the clock shows a dot', sh.bar.clock._dot.visible);
         await shot(out, 'sidebar');
         await key(Clutter.KEY_Escape);
         await settle();
+        src.destroy();
+        await sleep(200);
+        check('the dot goes with the last notification', sh.bar.clock._dot.visible === ctx.notifications.count > 0 && !Main.messageTray.contains(src), ctx.notifications.count);
         await drag(mon.width - 3, 200, mon.width - 200, 200);
         await settle();
         check('dragging the right edge in opens the sidebar', sh.isOpen('sidebar'));

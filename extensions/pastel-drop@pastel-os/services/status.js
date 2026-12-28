@@ -100,8 +100,6 @@ export class SystemStatus extends Emitter {
                 follow('source');
             });
         }
-        for (const sig of ['output-added', 'output-removed', 'input-added', 'input-removed', 'active-output-update', 'active-input-update'])
-            this._on(this.mixer, sig, () => this.emit('devices'));
         follow('sink');
         follow('source');
     }
@@ -131,14 +129,6 @@ export class SystemStatus extends Emitter {
 
     toggleMic() {
         this._source?.change_is_muted(!this._source.is_muted);
-    }
-
-    /** [{name, active, select}] for 'sink' or 'source'. */
-    devices(kind) {
-        const cur = kind === 'sink' ? this._sink : this._source;
-        const list = attempt('devices', () => this.mixer?.[`get_${kind}s`]()) ?? [];
-        return list.filter(s => kind === 'sink' || !s.name?.endsWith('.monitor')).map(s => ({name: s.description || s.name, active: s === cur,
-            select: () => this.mixer[`set_default_${kind}`](s)}));
     }
 
     get volumeIcon() {

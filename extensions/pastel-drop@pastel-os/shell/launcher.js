@@ -184,8 +184,12 @@ export class Launcher {
 
     // ── drawer hooks ──
     onOpen() {
-        this.entry.text = '';
-        this._query();
+        if (this.entry.text) this.entry.text = '';    // runs the query
+        else this._query();
+    }
+
+    /** The shell holds the keyboard now. */
+    focus() {
         this.entry.grab_key_focus();
     }
 

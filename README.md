@@ -1,22 +1,50 @@
 # Pastel OS
 
-Three pieces that make GNOME 48 feel like Pastel OS, all in the sqsy design language
-(tokens from `PycharmProjects/design-language`).
+A lightweight add-on for GNOME on Debian-based systems: a Caelestia-style shell, a matching theme, and a control
+panel that covers what Windows users expect to find. All three share the sqsy design language.
 
 | Piece | What it is |
 |---|---|
 | `extensions/pastel-drop@pastel-os` — **Pastel Shell** | [Caelestia Shell](https://github.com/caelestia-dots/shell) for GNOME: a bar down the left, a border around the screen, and a dashboard, launcher, session menu, volume, notifications and utilities that flow out of it as one surface. |
 | `extensions/sqsy-theme@pastel-os` | The **sqsy theme** for the shell + GTK apps: Dark, Light (Paper), River, Ink, seven pastel accents, rainbow quick toggles, translucent surfaces that sit on top of **Blur my Shell**. Switch live from Quick Settings. |
-| `app/` — **Pastel Settings** | A control panel with Windows-Control-Panel depth: 8 categories, 30 areas, global search (Ctrl+K). |
+| `app/` — **Pastel Settings** | A control panel with Windows-Control-Panel depth: 13 categories, 52 areas, global search (Ctrl+K). |
 
 ## Install
 
-    scripts/install.sh            # symlinks the extensions, compiles schemas, installs `pastel-settings` + the Sqsy fonts
-    # Wayland: log out and back in once
-    scripts/install.sh --uninstall
-    scripts/install-fonts.sh      # just the fonts: DM Sans, Fraunces, IBM Plex Mono (OFL) → ~/.local/share/fonts/sqsy
+You need GNOME 47, 48 or 49 (Debian 13 has 48, which is what this is developed and tested on). Check with
+`gnome-shell --version`. Everything installs for your user only; the script never asks for root.
 
-The fonts are installed but not forced: Pastel Settings → Fonts recommends them and switches with one click.
+1. Install what it needs:
+
+       sudo apt install git curl python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 libglib2.0-bin
+
+2. Get it, somewhere it can stay (the extensions and the app run from this folder):
+
+       git clone https://github.com/ConnorHaggerty/PastelOS.git ~/PastelOS
+       cd ~/PastelOS
+       scripts/install.sh
+
+3. Log out and back in. On Wayland GNOME only finds new extensions at login.
+
+Press **Super** and start typing to launch something, or open **Pastel Settings** from there. The bar replaces GNOME's
+top bar; to go back at any time, turn off *Pastel Settings → Pastel Shell → Bar & Panels → Use Pastel Shell*.
+
+| To | Run |
+|---|---|
+| Update | `git pull && scripts/install.sh`, then log out and back in |
+| Remove | `scripts/install.sh --uninstall`, then log out and back in |
+| Install only the fonts | `scripts/install-fonts.sh` (DM Sans, Fraunces, IBM Plex Mono → `~/.local/share/fonts/sqsy`) |
+
+The installer turns on both extensions, adds `pastel-settings` to `~/.local/bin` and the app menu, and downloads the fonts.
+They are installed but not forced: Pastel Settings → Fonts switches with one click. [Blur my Shell](https://github.com/aunetx/blur-my-shell)
+is optional and adds the glass.
+
+**If something is wrong**
+
+- *Nothing changed after logging in*: `gnome-extensions info pastel-drop@pastel-os` shows the state and any error.
+- *The desktop is unusable*: press Ctrl+Alt+F3, sign in, run `gnome-extensions disable pastel-drop@pastel-os`
+  (or `gsettings set org.gnome.shell disable-user-extensions true`) and return with Ctrl+Alt+F1 or F2.
+- *`pastel-settings` is not found*: `~/.local/bin` is not on your PATH; log out and back in, or start it from the app menu.
 
 ## Pastel Shell
 
@@ -38,7 +66,7 @@ melt into the edge they come from. It replaces GNOME's top bar while it is enabl
 - Scroll the bar: workspaces over the workspace pill, volume on the upper half, brightness on the lower half.
 - **Ctrl+Tab** / **Ctrl+PgUp/PgDn** cycle dashboard tabs, **Alt+1…8** jump, **Esc** closes.
 - Tabs: Dashboard, Media, Performance and Weather follow Caelestia; Calendar, Timer, Reminders and Agents are ours.
-  Reorder or hide them in Pastel Settings → Pastel Shell or the extension's preferences.
+  Reorder or hide them in Pastel Settings → Pastel Shell → Dashboard.
 - Weather asks open-meteo.com, and only after you type a town. Caelestia looks your location up from your IP address; this doesn't.
 - Extension indicators move into the bar's tray; ones too wide for it sit behind the small arrow.
 - The main monitor gets the bar; others get the border (can be turned off). Fullscreen windows hide all of it.
@@ -63,7 +91,7 @@ local `.ics` files. Feeds are parsed (`lib/ics.js`: recurrences, EXDATE, TZID), 
 
 - **Google Calendar**: either sign in under GNOME Settings → Online Accounts (zero config
   here), or paste the *secret iCal address* (Google Calendar → ⋮ → Settings → your calendar →
-  Integrate calendar) as an ICS URL in Pastel Settings → Pastel Shell → Calendar sync.
+  Integrate calendar) as an ICS URL in Pastel Settings → Pastel Shell → Weather & Calendars.
 - **Any CalDAV account** (incl. Google via OAuth): sync it outside the shell with vdirsyncer
   into `~/.local/share/pastel-os/calendars/*.ics` — the folder is watched and merged live,
   the same feed pattern as Agents jobs. Local `.ics` paths can also be listed in settings.
@@ -76,7 +104,7 @@ Both extensions are built to sit on Blur my Shell (v70+, popup blur on):
 - Blur my Shell paints its own glass tint on popups (`!important`). Sqsy keeps that glass strength per mode
   (transparent/dark/light) but swaps in the variant's hue, and keeps the pastel quick toggles on top.
 - Without Blur my Shell (or with its popup blur off) the surface is **Solid** (fully opaque, the default) or
-  **Tinted** (95%), set under *Surface without Blur my Shell*. Never see-through either way.
+  **Tinted** (95%), set under Pastel Shell → Bar & Panels → *Surface without Blur my Shell*. Never see-through either way.
 
 `PASTEL_WITH_BMS=1 scripts/smoke.sh` runs the headless test with your installed Blur my Shell loaded
 (`PASTEL_WITH_DOCK=1` adds Dash to Dock, `PASTEL_SECOND=1280x800` a second monitor).
@@ -103,7 +131,9 @@ GTK colours go to `~/.config/gtk-{3,4}.0/sqsy.css`, imported from `gtk.css` betw
   your layout is saved as "My desktop" on first visit and "Before last change" before every apply; Windows-style checks
   ArcMenu's GMenu dependency), Themes & Cursors (icons, cursors, **legacy GTK 3 themes**: pick, get adw-gtk3, install from
   an archive, let Flatpak apps use them), Fonts (Sqsy fonts recommended), Wallpaper, Multitasking (hot corner, screen edges,
-  workspaces, app switching), Pastel Shell (panels, tabs, weather)
+  workspaces, app switching)
+- **Pastel Shell**: Bar & Panels (on/off, Super key, hover, shortcut, colours, surface, motion), Dashboard (tabs, order,
+  agents feed), Weather & Calendars
 - **Accounts**: Users, Computer Name & Domain (hostname, description, location, chassis; workgroup via smb.conf; join/leave
   AD/FreeIPA with realmd), Online Accounts (per-account services, remove), Wellbeing (screen time limit, break reminders)
   · **Clock & Region**: Date & Time, Region & Language
@@ -131,9 +161,15 @@ The loading spinner is `assets/pastel-os-spinner-ring.svg` animated natively.
 
 ## Test
 
+    scripts/test.sh           # unit tests, a few seconds
     scripts/smoke.sh          # headless GNOME Shell: opens every panel with a real pointer and keyboard, checks it, takes screenshots
     scripts/app-shots.sh      # renders every Pastel Settings page to /tmp/pastel-app/out
                               # PASTEL_SEED_CLAUDE=1 copies your Claude settings into the throwaway home;
                               # PASTEL_SHOT_SCROLL=0.5 scrolls pages before the shot
 
 The smoke test also checks the agent safeguard: it starts a decoy process with a 1 MB limit and expects it paused.
+
+## Licences
+
+Pastel Shell (`extensions/pastel-drop@pastel-os`) is a port of [Caelestia Shell](https://github.com/caelestia-dots/shell)
+and is under the GPL-3.0, like the original. Its `NOTICE.md` lists every source, including the bundled font and icons.

@@ -31,6 +31,7 @@ export class CaelestiaShell {
         this._grab = null;
         this._timers = {};
         this._ids = [];
+        this._live = new Set();    // open drawers, shown even while still tucked behind their edge
 
         const lm = Main.layoutManager, ui = lm.uiGroup;
         ui.add_style_class_name('pastel-shell');
@@ -80,6 +81,8 @@ export class CaelestiaShell {
 
         for (const a of [this.bar.actor, ...this._edges]) lm.trackChrome(a, {affectsStruts: true, affectsInputRegion: true, trackFullscreen: false});
         for (const h of Object.values(this._holders)) lm.trackChrome(h, {affectsStruts: false, affectsInputRegion: true, trackFullscreen: false});
+        // each needs its own: the root only sees events while it is reactive, and a drag that opens a panel
+        // still sends its release to the edge it began on
         for (const a of [this.root, this.bar.actor, ...this._edges, ...Object.values(this._holders)]) a.connect('captured-event', (_a, ev) => this._event(ev));
 
         this._extra = [];
@@ -152,8 +155,7 @@ export class CaelestiaShell {
         }
 
         // Super opens the launcher; pressing it again goes on to the overview
-        this._overlay = {last: 0};
-        this._overlay.id = global.display.connect('overlay-key', () => {
+        this._overlayId = global.display.connect('overlay-key', () => {
             if (!this._ctx.settings.get_boolean('super-launcher')) return;
             if (this.state.launcher || Main.overview.visible) {
                 this.closeAll();
@@ -309,7 +311,8 @@ export class CaelestiaShell {
         this._last = {rects: r, offsets: o};
         for (const id of DRAWERS) {
             const h = this._holders[id], g = this._glass.get(id), p = r[id], a = this.panels[id].actor;
-            const on = o[id] < 1;
+            // hiding a drawer takes the keyboard focus away from whatever is in it
+            const on = this._live.has(id) || o[id] < 1;
             if (h.visible !== on) h.visible = on;
             if (g.visible !== on) g.visible = on;
             if (!on) continue;
@@ -377,11 +380,13 @@ export class CaelestiaShell {
             if (id === 'popout' || !!a[id] === !!b[id]) continue;
             const panel = this.panels[id];
             if (b[id]) {
+                this._live.add(id);
                 this._holders[id].show();    // text only knows its size once it is on screen
                 panel.onOpen?.();
                 this._measure(id);
                 this._off[id].to(0, SPATIAL);
             } else {
+                this._live.delete(id);
                 panel.onClose?.();
                 this._off[id].to(1, SPATIAL, () => panel.onHidden?.());
             }
@@ -392,6 +397,7 @@ export class CaelestiaShell {
         if (prev.dashboard !== next.dashboard) this._ctx.onOpenChanged?.(next.dashboard);
         this._syncRaise();
         this._syncModal();
+        if (this._grab) MODAL.forEach(id => next[id] && !prev[id] && this.panels[id].focus?.());
         this._syncWatch();
     }
 
@@ -415,6 +421,7 @@ export class CaelestiaShell {
     _applyPopout(prev, next) {
         if (!next) {
             if (prev) {
+                this._live.delete('popout');
                 this._off.popout.to(1, SPATIAL, () => {
                     if (!this.state.popout) this.popouts.clear();
                 });
@@ -426,6 +433,7 @@ export class CaelestiaShell {
             return;
         }
         const hidden = this._off.popout.value >= 1;
+        this._live.add('popout');
         this._holders.popout.show();
         this.popouts.show(next.name);
         this._measure('popout');
@@ -464,8 +472,6 @@ export class CaelestiaShell {
                 return;
             }
             this._grab = grab;
-            if (s.launcher) this.panels.launcher.onOpen();
-            if (s.session) this.panels.session.onOpen();
         } else if (!need && this._grab) {
             const grab = this._grab;
             this._grab = null;
@@ -597,7 +603,7 @@ export class CaelestiaShell {
         this._timers = {};
         for (const [o, id] of this._ids) o.disconnect(id);
 
-        global.display.disconnect(this._overlay.id);
+        global.display.disconnect(this._overlayId);
         if (this._superTaken) this._restoreSuper();
         Main.wm.allowKeybinding('overlay-key', Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW);
         for (const [fn, own] of Object.entries(this._osdFns)) {

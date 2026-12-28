@@ -48,10 +48,6 @@ export function bar(color = 'mint') {
     return track;
 }
 
-export function clearChildren(box) {
-    box.destroy_all_children();
-}
-
 /** Base class: a page is a vertical box at a fixed width; its natural height drives the sheet.
  * Pages are created lazily on first visit and cached. `_visible` tracks whether the page is
  * on screen so service ticks can defer rebuilds (dirty flag) instead of repainting hidden work. */

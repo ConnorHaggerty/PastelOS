@@ -1,6 +1,6 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
-import {Ring} from '../widgets/ring.js';
+import {Ring} from './ring.js';
 import {Page, label, vbox, hbox, spacer, button} from './ui.js';
 import {pressable} from '../lib/motion.js';
 

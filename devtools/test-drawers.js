@@ -2,7 +2,7 @@
 // Run: gjs -m devtools/test-drawers.js
 import {BAR_W, BORDER, ROUNDING, layout, blobRects, interact, contains, newState, popoutY} from '../extensions/pastel-drop@pastel-os/lib/drawers.js';
 import {surfaceSdf, disjoint, paintRegions, packUniforms, UNIFORMS} from '../extensions/pastel-drop@pastel-os/lib/blob.js';
-import {bezier, SPATIAL, EFFECTS} from '../extensions/pastel-drop@pastel-os/lib/easing.js';
+import {bezier, SPATIAL} from '../extensions/pastel-drop@pastel-os/lib/easing.js';
 import {calc} from '../extensions/pastel-drop@pastel-os/lib/calc.js';
 import {shapeRadii, SHAPES} from '../extensions/pastel-drop@pastel-os/lib/shapes.js';
 import {THEMES} from '../extensions/pastel-drop@pastel-os/lib/tokens.js';
@@ -161,9 +161,8 @@ for (const name of Object.keys(THEMES)) {
 {
     const f = bezier(...SPATIAL.curve);
     check('curve endpoints', Math.abs(f(0)) < 1e-6 && Math.abs(f(1) - 1) < 1e-6);
-    check('spatial curve overshoots, effects does not', Math.max(...Array.from({length: 50}, (_, i) => f(i / 50))) > 1 &&
-        Math.max(...Array.from({length: 50}, (_, i) => bezier(...EFFECTS.curve)(i / 50))) <= 1.0001);
-    check('durations', SPATIAL.duration === 500 && EFFECTS.duration === 200);
+    check('spatial curve overshoots', Math.max(...Array.from({length: 50}, (_, i) => f(i / 50))) > 1);
+    check('duration', SPATIAL.duration === 500);
 }
 
 // ── launcher calculator: arithmetic only, never code ──

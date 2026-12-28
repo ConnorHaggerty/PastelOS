@@ -12,7 +12,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import {shapeRadii} from '../lib/shapes.js';
 import {hexToRgba} from '../lib/geometry.js';
-import {SPATIAL, EFFECTS} from '../lib/easing.js';
+import {SPATIAL} from '../lib/easing.js';
 import {Tween} from './tween.js';
 
 const {CENTER, START, FILL} = Clutter.ActorAlign;
@@ -488,5 +488,3 @@ export function stack(props = {}, ...children) {
     children.forEach(c => w.add_child(c));
     return w;
 }
-
-export const FADE = {duration: EFFECTS.duration, mode: Clutter.AnimationMode.EASE_OUT_QUAD};

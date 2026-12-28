@@ -3,7 +3,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
-import {icon, text, row, col, stack, iconButton, pillButton, switchRow, FillSlider, materialIcon} from './kit.js';
+import {icon, text, row, col, stack, iconButton, pillButton, switchRow, materialIcon} from './kit.js';
 import {wifiIcon} from '../services/status.js';
 
 const {CENTER, START} = Clutter.ActorAlign;
@@ -21,12 +21,11 @@ export class Popouts {
         this.name = null;
         this.actor = new St.Bin({x_align: START, y_align: START, style: `padding: ${PAD}px;`});
         const s = ctx.status;
-        // rebuild the open popout when its data changes; never while it is hidden or being dragged
-        this._ids = [['network', 'network'], ['bluetooth', 'bluetooth'], ['battery', 'battery'], ['devices', 'audio'], ['locks', 'lockstatus']]
+        // rebuild the open popout when its data changes; never while it is hidden
+        this._ids = [['network', 'network'], ['bluetooth', 'bluetooth'], ['battery', 'battery'], ['locks', 'lockstatus']]
             .map(([sig, name]) => s.connect(sig, () => {
                 if (this.name === name) this._build();
             }));
-        this._ids.push(s.connect('audio', () => this._slider?.setValue(s.volume)));
     }
 
     show(name) {
@@ -42,7 +41,6 @@ export class Popouts {
     }
 
     _empty() {
-        this._slider = null;
         const c = this.actor.get_child();
         this.actor.set_child(null);
         if (c && c !== this._ctx.shell.bar.tray.overflow) c.destroy();
@@ -51,7 +49,7 @@ export class Popouts {
     _build() {
         this._empty();
         const make = {
-            network: () => this._network(), bluetooth: () => this._bluetooth(), battery: () => this._battery(), audio: () => this._audio(),
+            network: () => this._network(), bluetooth: () => this._bluetooth(), battery: () => this._battery(),
             activewindow: () => this._window(), lockstatus: () => this._locks(), tray: () => this._ctx.shell.bar.tray.overflow,
         }[this.name];
         const c = make?.();
@@ -138,31 +136,6 @@ export class Popouts {
             }
             c.add_child(pill);
         }
-        return c;
-    }
-
-    _audio() {
-        const s = this._ctx.status;
-        const c = col(12, {width: 320});
-        for (const [title, kind] of [['Output device', 'sink'], ['Input device', 'source']]) {
-            const list = s.devices(kind);
-            if (!list.length) continue;
-            c.add_child(text(title, 'body-mb'));
-            for (const d of list) {
-                const b = new St.Button({style_class: 'pd-row-btn', x_expand: true, can_focus: true, reactive: true, track_hover: true, accessible_name: d.name});
-                const r = row(10, {x_expand: true, style: 'spacing: 10px; padding: 4px;'});
-                r.add_child(icon(d.active ? 'radio_button_checked' : 'radio_button_unchecked', 20, d.active ? 'primary' : 'onSurfaceVariant'));
-                r.add_child(text(d.name, 'body-m', 'onSurface', {x_expand: true}));
-                b.set_child(r);
-                b.connect('clicked', () => d.select());
-                c.add_child(b);
-            }
-        }
-        c.add_child(text('Volume', 'body-mb'));
-        this._slider = new FillSlider({iconName: s.volumeIcon, vertical: false, length: 320, thickness: 34, role: 'primary', onMoved: v => s.setVolume(v)});
-        this._slider.setValue(s.volume);
-        c.add_child(this._slider.actor);
-        c.add_child(this._settings('sound'));
         return c;
     }
 

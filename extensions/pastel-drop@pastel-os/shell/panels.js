@@ -2,7 +2,6 @@
 // (modules/{session,osd,sidebar,utilities}). Each has an actor; the shell measures and places it.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
@@ -40,7 +39,7 @@ export class Session {
         });
     }
 
-    onOpen() {
+    focus() {
         this.buttons[0].grab_key_focus();
     }
 
@@ -122,12 +121,12 @@ export class Sidebar {
             this._slot.set_child(list);
             this._list = list;
         }
-        this._ids = ['source-added', 'source-removed', 'queue-changed'].map(sig => Main.messageTray.connect(sig, () => this._count()));
+        this._id = ctx.notifications.connect('changed', () => this._count());
         this._count();
     }
 
     get count() {
-        return Main.messageTray.getSources().reduce((n, s) => n + s.notifications.length, 0);
+        return this._ctx.notifications.count;
     }
 
     _count() {
@@ -144,16 +143,6 @@ export class Sidebar {
 
     onOpen() {
         this._count();
-        // counts drift while a banner is still queued: keep it honest while visible
-        this._t ??= GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-            this._count();
-            return GLib.SOURCE_CONTINUE;
-        });
-    }
-
-    onClose() {
-        if (this._t) GLib.source_remove(this._t);
-        this._t = null;
     }
 
     maybeCollapse(ev) {
@@ -161,8 +150,7 @@ export class Sidebar {
     }
 
     destroy() {
-        this.onClose();
-        this._ids.forEach(id => Main.messageTray.disconnect(id));
+        this._ctx.notifications.disconnect(this._id);
         if (this._list) {
             this._slot.set_child(null);
             this._list.x_expand = this._home.x;

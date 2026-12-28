@@ -8,6 +8,6 @@
     "49"
   ],
   "settings-schema": "org.gnome.shell.extensions.pastel-drop",
-  "url": "https://pastel-os.local",
-  "version-name": "3.0"
+  "url": "https://github.com/ConnorHaggerty/PastelOS",
+  "version-name": "3.1"
 }

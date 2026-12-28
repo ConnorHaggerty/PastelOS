@@ -1,7 +1,24 @@
 import GLib from 'gi://GLib';
-import {listDir, readText} from './fs.js';
+import {readText} from './fs.js';
 
 const PAGE_KB = 4;
+const decoder = new TextDecoder();
+
+/** Pids whose command name is in `names`. Reading /proc never waits on a disk, and doing it directly
+ * is over ten times cheaper than one async round trip per process. */
+function findPids(root, names) {
+    const out = [];
+    const dir = GLib.Dir.open(root, 0);
+    for (let n = dir.read_name(); n; n = dir.read_name()) {
+        if (!/^\d+$/.test(n)) continue;
+        try {
+            const comm = decoder.decode(GLib.file_get_contents(`${root}/${n}/comm`)[1]).trim();
+            if (names.includes(comm)) out.push([n, comm]);
+        } catch {}    // the process exited meanwhile
+    }
+    dir.close();
+    return out;
+}
 
 export function parseStat(text) {
     // The command name may contain spaces and parentheses; fields start after the LAST ')'.
@@ -15,9 +32,7 @@ export function parseStat(text) {
     return {state: f[0], utime, stime, starttime, rssPages};
 }
 
-async function scanOne(root, pid, uid, clkTck, uptime, names) {
-    const comm = (await readText(`${root}/${pid}/comm`)).trim();
-    if (!names.includes(comm)) return null;
+async function scanOne(root, pid, comm, uid, clkTck, uptime) {
     const status = await readText(`${root}/${pid}/status`);
     const m = status.match(/^Uid:\s+(\d+)/m);
     if (!m || Number(m[1]) !== uid) return null;
@@ -41,16 +56,16 @@ export async function scanClaude({procRoot = '/proc', uid, clkTck = 100, names =
     let pids;
     let uptime;
     try {
-        pids = (await listDir(procRoot)).filter(n => /^\d+$/.test(n));
+        pids = findPids(procRoot, names);
         uptime = Number.parseFloat((await readText(`${procRoot}/uptime`)).split(' ')[0]);
     } catch {
         return [];
     }
     if (!Number.isFinite(uptime)) return [];
     const rows = [];
-    for (const pid of pids) {
+    for (const [pid, comm] of pids) {
         try {
-            const row = await scanOne(procRoot, pid, uid, clkTck, uptime, names);
+            const row = await scanOne(procRoot, pid, comm, uid, clkTck, uptime);
             if (row) rows.push(row);
         } catch {
             // the process exited between listing and reading: skip it

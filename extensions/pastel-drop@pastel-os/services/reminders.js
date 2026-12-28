@@ -58,12 +58,24 @@ export class RemindersService extends Emitter {
     constructor() {
         super();
         this.items = [];
+        this._t = 0;
         this._load();
-        this._t = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 10, () => {
-            this._check();
-            return GLib.SOURCE_CONTINUE;
-        });
         this._check();
+        this._syncTimer();
+    }
+
+    /** Looks at the clock only while a reminder still has to go off. */
+    _syncTimer() {
+        const want = this.pending.some(i => i.due && !i.fired);
+        if (want && !this._t) {
+            this._t = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 10, () => {
+                this._check();
+                return this._t ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+            });
+        } else if (!want && this._t) {
+            GLib.source_remove(this._t);
+            this._t = 0;
+        }
     }
 
     _load() {
@@ -79,6 +91,7 @@ export class RemindersService extends Emitter {
         const path = FILE();
         GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o755);
         GLib.file_set_contents(path, JSON.stringify(this.items, null, 1));
+        this._syncTimer();
         this.emit('changed');
     }
 

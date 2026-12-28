@@ -66,9 +66,6 @@ ${Object.entries(TYPE).map(([k, [s, w]]) => `.pdt-${k} { font-family: ${FONT}; f
 .pd-search StIcon { icon-size: 22px; color: ${m.onSurfaceVariant}; }
 .pd-highlight { border-radius: 16px; background-color: ${state('onSurface', 0.08)}; }
 
-/* dashboard calendar */
-.pd-dcell { border-radius: 999px; font-family: ${FONT}; font-size: 12.5px; }
-
 /* sidebar: the stock message list wearing the notification dock's clothes */
 .pd-dock .message-list { padding: 0; margin: 0; border: none; background-color: transparent; }
 .pd-dock .message-list-controls { height: 0; margin: 0; padding: 0; opacity: 0; }

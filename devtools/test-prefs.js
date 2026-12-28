@@ -10,8 +10,6 @@ const dir = Gio.File.new_for_path(`${GLib.get_current_dir()}/extensions/pastel-d
 const {default: Prefs} = await import(`${dir.get_uri()}/prefs.js`);
 const meta = JSON.parse(new TextDecoder().decode(dir.get_child('metadata.json').load_contents(null)[1]));
 const prefs = new Prefs({...meta, dir, path: dir.get_path()});
-const s = prefs.getSettings();
-s.set_strv('calendar-urls', ['https://example.org/a.ics']);
 const win = new Adw.PreferencesWindow();
 prefs.fillPreferencesWindow(win);
 
@@ -20,13 +18,5 @@ const all = (w, out = []) => {
     for (let c = w.get_first_child(); c; c = c.get_next_sibling()) all(c, out);
     return out;
 };
-const row = title => all(win).find(w => w instanceof Adw.PreferencesRow && w.title === title);
-const need = (what, ok) => {
-    print(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
-    if (!ok) throw new Error(what);
-};
-need('every tab is listed', ['Dashboard', 'Media', 'Performance', 'Weather', 'Calendar', 'Timer', 'Reminders', 'Agents'].every(row));
-need('calendar feed shows its host', !!row('example.org'));
-row('Agents').active = false;
-need('switching a tab off is saved and the list rebuilt', !s.get_strv('tabs').includes('agents') && row('Agents').subtitle === 'Hidden');
+if (!all(win).some(w => w instanceof Adw.StatusPage && w.title === 'Pastel Shell' && w.description)) throw new Error('no pointer to Pastel Settings');
 print('ALL OK');

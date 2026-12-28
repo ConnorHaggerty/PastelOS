@@ -6,16 +6,12 @@ import St from 'gi://St';
 
 const {AnimationMode: M} = Clutter;
 export const EXPO = M.EASE_OUT_EXPO;
-export const BACK = M.EASE_OUT_BACK;
-export const CUBIC = M.EASE_OUT_CUBIC;
 
 export const animationsEnabled = () => St.Settings.get().enable_animations;
-export const dur = ms => (animationsEnabled() ? ms : 0);
 
-/** Spring presets. FLUID ≈ 4% overshoot, settles ~0.5 s; SNAP has none; SOFT drifts in. */
+/** Spring presets. FLUID ≈ 4% overshoot, settles ~0.5 s; SNAP has none. */
 export const FLUID = {stiffness: 210, damping: 22};
 export const SNAP = {stiffness: 380, damping: 40};
-export const SOFT = {stiffness: 120, damping: 19};
 
 const STEP = 1 / 240;
 const MAX_DT = 0.1;

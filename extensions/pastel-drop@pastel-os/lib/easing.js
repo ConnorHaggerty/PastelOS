@@ -17,7 +17,3 @@ export function bezier(x1, y1, x2, y2) {
 }
 
 export const SPATIAL = {curve: [0.38, 1.21, 0.22, 1], duration: 500};       // expressiveDefaultSpatial
-export const FAST_SPATIAL = {curve: [0.42, 1.67, 0.21, 0.9], duration: 350};
-export const SLOW_SPATIAL = {curve: [0.39, 1.29, 0.35, 0.98], duration: 650};
-export const EFFECTS = {curve: [0.34, 0.8, 0.34, 1], duration: 200};        // expressiveDefaultEffects
-export const STANDARD = {curve: [0.2, 0, 0, 1], duration: 400};

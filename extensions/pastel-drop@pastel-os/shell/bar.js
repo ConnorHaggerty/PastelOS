@@ -3,6 +3,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import GnomeDesktop from 'gi://GnomeDesktop';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -324,16 +325,17 @@ class Clock {
         [this._h, this._m, this._ap].forEach(l => c.add_child(l));
         this.actor.set_child(c);
         this.actor.connect('clicked', () => ctx.shell.toggle('dashboard'));
+        // fires when the minute, the time zone or the clock format changes, also after a suspend
+        this._clock = new GnomeDesktop.WallClock();
         this._ids = [
+            [this._clock, this._clock.connect('notify::clock', () => this._tick())],
             [ctx.interfaceSettings, ctx.interfaceSettings.connect('changed::clock-format', () => this._tick())],
+            [ctx.notifications, ctx.notifications.connect('changed', () => this._syncDot())],
             ...['tick', 'changed'].map(s => [ctx.timer, ctx.timer.connect(s, () => this._syncTimer())]),
-            ...['tick', 'changed'].map(s => [ctx.reminders, ctx.reminders.connect(s, () => this._syncDot())]),
+            [ctx.reminders, ctx.reminders.connect('changed', () => this._syncDot())],
         ];
-        this._t = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-            this._tick();
-            return GLib.SOURCE_CONTINUE;
-        });
         this._tick();
+        this._syncDot();
         this._syncTimer();
     }
 
@@ -347,7 +349,6 @@ class Clock {
         set(this._m, now.format('%M'));
         set(this._ap, twelve ? (now.get_hour() >= 12 ? 'pm' : 'am') : '');
         this._ap.visible = twelve;
-        if (now.get_second() % 3 === 0) this._syncDot();
     }
 
     _syncTimer() {
@@ -362,12 +363,12 @@ class Clock {
 
     _syncDot() {
         const overdue = this._ctx.reminders.pending.some(r => r.due && r.due <= Date.now());
-        this._dot.visible = overdue || Main.messageTray.getSources().some(s => s.notifications?.length > 0);
+        this._dot.visible = overdue || this._ctx.notifications.count > 0;
     }
 
     destroy() {
-        GLib.source_remove(this._t);
         for (const [o, id] of this._ids) o.disconnect(id);
+        this._clock = null;
     }
 }
 

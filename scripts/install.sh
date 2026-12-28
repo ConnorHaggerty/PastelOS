@@ -23,6 +23,24 @@ if [ "${1:-}" = "--uninstall" ]; then
     exit 0
 fi
 
+# ── can this machine run it? ──
+VER="$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)"
+case "$VER" in
+    47|48|49) ;;
+    "") echo "GNOME Shell was not found. Pastel OS is an add-on for GNOME 47 to 49." >&2; exit 1 ;;
+    *) echo "Pastel OS supports GNOME 47 to 49; this is GNOME $VER, which would refuse to load it." >&2; exit 1 ;;
+esac
+missing=()
+command -v glib-compile-schemas >/dev/null || missing+=(libglib2.0-bin)
+command -v curl >/dev/null || missing+=(curl)
+python3 -c "import gi; gi.require_version('Gtk', '4.0'); from gi.repository import Gtk" 2>/dev/null || missing+=(python3-gi gir1.2-gtk-4.0)
+python3 -c "import gi; gi.require_version('Adw', '1'); from gi.repository import Adw" 2>/dev/null || missing+=(gir1.2-adw-1)
+if [ ${#missing[@]} -gt 0 ]; then
+    echo "Missing packages. Install them, then run this again:" >&2
+    echo "  sudo apt install ${missing[*]}" >&2
+    exit 1
+fi
+
 mkdir -p "$EXT" "$SCHEMAS" "$APPS" "$ICONS" "$BIN"
 for u in "${UUIDS[@]}"; do
     glib-compile-schemas "$ROOT/extensions/$u/schemas"
@@ -58,4 +76,6 @@ echo "  extensions  -> $EXT/{${UUIDS[*]// /,}} (symlinked to this repo)"
 echo "  app         -> $BIN/pastel-settings  (+ menu entry 'Pastel Settings')"
 echo "  fonts       -> DM Sans, Fraunces, IBM Plex Mono. Make them the system fonts in Pastel Settings → Fonts"
 echo "                 (or: gsettings set org.gnome.desktop.interface font-name 'DM Sans 11')"
+case ":$PATH:" in *":$BIN:"*) ;; *) echo "  note        -> $BIN is not on your PATH yet; logging out and back in usually fixes that" ;; esac
+echo "Keep this folder: the extensions and the app run from it. Update with: git pull && scripts/install.sh"
 echo "On Wayland, log out and back in once so GNOME Shell loads the new extensions."

@@ -16,10 +16,8 @@ export function buildCss(t, glass = false) {
 /* ── shared bits ──────────────────────────────────── */
 /* Caelestia cards: flat surfaceContainer, no border, Tokens.rounding radii, padding.large. */
 .pd-card { background-color: ${hexA(t.s2, glass ? 0.55 : 1)}; border-radius: 28px; padding: 16px; spacing: 10px; }
-.pd-card-flat { background-color: ${hexA(t.s2, 0.6)}; border-radius: 20px; padding: 12px; spacing: 8px; }
 .pd-label { font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; color: ${t.text3}; }
 .pd-title { font-family: ${SANS}; font-size: 17px; font-weight: 600; color: ${t.text1}; }
-.pd-hero { font-family: ${SANS}; font-size: 26px; font-weight: 600; color: ${t.text1}; }
 .pd-big { font-family: ${SANS}; font-size: 32px; font-weight: 700; color: ${t.text1}; font-feature-settings: "tnum"; }
 
 .pd-text { font-family: ${SANS}; font-size: 13px; color: ${t.text1}; }
@@ -30,8 +28,6 @@ export function buildCss(t, glass = false) {
 .pd-btn { border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; color: ${t.onAccent}; background-color: ${rgb(t, A)}; }
 .pd-btn:hover { background-color: ${rgba(t, A, 0.85)}; }
 .pd-btn:insensitive { opacity: 0.45; }
-.pd-btn-ghost { background-color: ${t.s3}; color: ${t.text1}; }
-.pd-btn-ghost:hover { background-color: ${t.s4}; }
 .pd-icon-btn { border-radius: 999px; padding: 7px; color: ${t.text2}; }
 .pd-icon-btn:hover { background-color: ${t.wash}; color: ${t.text1}; }
 .pd-icon-btn StIcon { icon-size: 16px; }
@@ -65,7 +61,6 @@ export function buildCss(t, glass = false) {
 .pd-day-event { border-bottom: 2px solid ${rgb(t, 'peach')}; }
 .pd-event { spacing: 10px; padding: 8px 10px; border-radius: 12px; background-color: ${t.s3}; }
 .pd-event-bar { width: 4px; border-radius: 2px; }
-.pd-clockface { spacing: 2px; }
 
 /* ── timer ────────────────────────────────────────── */
 .pd-preset { border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; background-color: ${t.s3}; color: ${t.text2}; }
@@ -77,9 +72,6 @@ export function buildCss(t, glass = false) {
 .pd-round-main:hover { background-color: ${rgba(t, A, 0.85)}; }
 .pd-round-btn StIcon { icon-size: 18px; }
 
-/* ── media ────────────────────────────────────────── */
-.pd-art { border-radius: 14px; background-color: ${t.s3}; }
-.pd-media-title { font-size: 14px; font-weight: 700; color: ${t.text1}; }
 ${PASTEL_NAMES.map(n => `
 .pd-chip-${n} { background-color: ${rgba(t, n, t.tintA)}; border: 1px solid ${rgba(t, n, t.tintLine)}; color: ${t.ink[n]}; }
 .pd-dot-${n} { background-color: ${rgb(t, n)}; box-shadow: 0 0 8px ${rgba(t, n, 0.45)}; }

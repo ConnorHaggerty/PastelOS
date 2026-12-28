@@ -15,6 +15,7 @@ import {AgentGuard} from './services/agentGuard.js';
 import {Mpris} from './services/mpris.js';
 import {CalendarSync} from './services/calendarSync.js';
 import {SystemStatus} from './services/status.js';
+import {Notifications} from './services/notifications.js';
 import {Weather} from './services/weather.js';
 import {ArtCache} from './services/art.js';
 import {Drop} from './drop.js';
@@ -67,11 +68,12 @@ export default class PastelDrop extends Extension {
         ctx.agents = new Agents({jobsDir: ctx.jobsDir, uid: new Gio.Credentials().get_unix_user()});
         ctx.mpris = new Mpris();
         ctx.status = new SystemStatus();
+        ctx.notifications = new Notifications();
         ctx.weather = new Weather(this._settings);
         ctx.art = new ArtCache(GLib.build_filenamev([cache, 'art']));
         ctx.calendarSync = new CalendarSync({
             settings: this._settings,
-            cachePath: GLib.build_filenamev([GLib.get_user_cache_dir(), 'pastel-drop', 'calendar-cache.json']),
+            cachePath: GLib.build_filenamev([cache, 'calendar-cache.json']),
             feedDir: GLib.build_filenamev([data, 'calendars']),
         });
         ctx.calendarSync.start();
@@ -93,13 +95,9 @@ export default class PastelDrop extends Extension {
         log('[pastel-drop] ready');
     }
 
-    _enabledTabs() {
-        return this._settings.get_strv('tabs').filter(t => PAGES[t]);
-    }
-
     _specs() {
-        const tabs = this._enabledTabs().length ? this._enabledTabs() : ['calendar'];
-        return tabs.map(id => ({id, title: PAGES[id].title, icon: PAGES[id].icon, make: PAGES[id].make}));
+        const tabs = this._settings.get_strv('tabs').filter(t => PAGES[t]);
+        return (tabs.length ? tabs : ['calendar']).map(id => ({id, ...PAGES[id]}));
     }
 
     /** The bundled font is for this process only; nothing is installed. */
@@ -149,6 +147,7 @@ export default class PastelDrop extends Extension {
         this._guard = null;
         c.mpris.destroy();
         c.status.destroy();
+        c.notifications.destroy();
         c.weather.destroy();
         c.art.destroy();
         c.calendarSync?.destroy();
