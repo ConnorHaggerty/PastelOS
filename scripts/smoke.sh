@@ -5,9 +5,11 @@
 #        PASTEL_WITH_MINE=1  (all the extensions you have enabled, with your settings)
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WORK="${PASTEL_WORK:-/tmp/pastel-smoke}"
+WORK="${PASTEL_WORK:-${XDG_CACHE_HOME:-$HOME/.cache}/pastel-os/smoke}"
 H="$WORK/home"; OUT="$WORK/out"; LOG="$WORK/shell.log"
-rm -rf "$WORK"; mkdir -p "$H/.local/share/gnome-shell/extensions" "$H/.cache" "$H/.config" "$OUT" "$H/.local/share/pastel-os/jobs"
+# in your own cache, not a guessable name in /tmp that someone else could have made first
+rm -rf "$WORK" && mkdir -p "$(dirname "$WORK")" && mkdir -m 700 "$WORK" || exit 1
+mkdir -p "$H/.local/share/gnome-shell/extensions" "$H/.cache" "$H/.config" "$OUT" "$H/.local/share/pastel-os/jobs" || exit 1
 for e in "$ROOT"/extensions/*@pastel-os; do cp -r "$e" "$H/.local/share/gnome-shell/extensions/"; done
 cp -r "$ROOT/devtools/harness" "$H/.local/share/gnome-shell/extensions/harness@pastel-os"
 BMS="$HOME/.local/share/gnome-shell/extensions/blur-my-shell@aunetx"
@@ -42,7 +44,7 @@ printf '{"processNames":["%s"],"guard":{"enabled":true,"action":"pause","maxMemo
 export HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config" XDG_CACHE_HOME="$H/.cache"
 export GSETTINGS_BACKEND=keyfile PASTEL_OUT="$OUT"
 # its own runtime folder: GNOME keeps a "disable extensions after a crash" marker there, which must never be yours
-export XDG_RUNTIME_DIR="$WORK/run"; mkdir -m 700 "$XDG_RUNTIME_DIR"
+export XDG_RUNTIME_DIR="$WORK/run"; mkdir -m 700 "$XDG_RUNTIME_DIR" || exit 1
 unset WAYLAND_DISPLAY DISPLAY
 EXTS="'pastel-drop@pastel-os', 'harness@pastel-os'"
 [ -d "$ROOT/extensions/sqsy-theme@pastel-os" ] && EXTS="'sqsy-theme@pastel-os', $EXTS"

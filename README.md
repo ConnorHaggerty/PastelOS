@@ -163,7 +163,7 @@ The loading spinner is `assets/pastel-os-spinner-ring.svg` animated natively.
 
     scripts/test.sh           # unit tests, a few seconds
     scripts/smoke.sh          # headless GNOME Shell: opens every panel with a real pointer and keyboard, checks it, takes screenshots
-    scripts/app-shots.sh      # renders every Pastel Settings page to /tmp/pastel-app/out
+    scripts/app-shots.sh      # renders every Pastel Settings page to ~/.cache/pastel-os/app-shots/out
                               # PASTEL_SEED_CLAUDE=1 copies your Claude settings into the throwaway home;
                               # PASTEL_SHOT_SCROLL=0.5 scrolls pages before the shot
 
