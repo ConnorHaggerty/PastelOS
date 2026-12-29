@@ -66,12 +66,16 @@ if [ -n "${PASTEL_UPDATE:-}" ]; then exit 0; fi    # update.sh: leave what is tu
 # enabled list directly; they start at next login.
 python3 - "${UUIDS[@]}" <<'PY'
 import ast, subprocess, sys
-cur = subprocess.run(['gsettings', 'get', 'org.gnome.shell', 'enabled-extensions'], capture_output=True, text=True).stdout.strip()
-lst = ast.literal_eval(cur.removeprefix('@as ')) if cur else []
-for u in sys.argv[1:]:
-    if u not in lst:
-        lst.append(u)
-subprocess.run(['gsettings', 'set', 'org.gnome.shell', 'enabled-extensions', str(lst)])
+def get(key):
+    cur = subprocess.run(['gsettings', 'get', 'org.gnome.shell', key], capture_output=True, text=True).stdout.strip()
+    return ast.literal_eval(cur.removeprefix('@as ')) if cur else []
+def put(key, lst):
+    subprocess.run(['gsettings', 'set', 'org.gnome.shell', key, str(lst)])
+ours, on, off = sys.argv[1:], get('enabled-extensions'), get('disabled-extensions')
+# --uninstall leaves them on the disabled list, which wins over the enabled one
+if any(u in off for u in ours):
+    put('disabled-extensions', [u for u in off if u not in ours])
+put('enabled-extensions', on + [u for u in ours if u not in on])
 PY
 echo "Installed:"
 echo "  extensions  -> $EXT/{${UUIDS[*]// /,}} (symlinked to this repo)"
